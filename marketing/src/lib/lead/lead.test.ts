@@ -78,6 +78,14 @@ describe('simulationLink', () => {
     expect(simulationLink('utm_source=x')).toBe('https://growcom.fr/simulateur-commission-negociateur-immobilier');
     expect(simulationLink(null)).toBeNull();
   });
+
+  it('simulateur ESN & recrutement : lien propre vers sa propre page', () => {
+    const link = simulationLink('type=placement&sal=60000&injection=<x>', 'simulateur-esn');
+    expect(link).toContain('https://growcom.fr/simulateur-commission-esn-recrutement?type=placement');
+    expect(link).toContain('sal=60000');
+    expect(link).not.toContain('injection');
+    expect(simulationLink('utm_source=x', 'simulateur-esn')).toBe('https://growcom.fr/simulateur-commission-esn-recrutement');
+  });
 });
 
 describe('brevoAttributes', () => {
@@ -177,6 +185,26 @@ describe('POST /api/lead', () => {
     expect(emails[0].htmlContent).toContain('se désinscrire en un clic');
     expect(emails[1].to).toEqual([{ email: 'leo@growcom.fr' }]);
     expect(emails[1].textContent).toContain('+33612345678');
+  });
+
+  it('demande depuis le simulateur ESN : lien vers ce simulateur, email sans le modèle immobilier', async () => {
+    const fetchFn = mockFetch();
+    const body = { ...validBody, agency: 'Cabinet Horizon', source: 'simulateur-esn', simulation: 'type=mission&tjm=700&cout=450' };
+    const response = await run(request(body), fullEnv, fetchFn);
+    expect(response.status).toBe(200);
+
+    const [contact] = bodyOf(fetchFn, '/contacts');
+    expect(contact.attributes).toMatchObject({ SOURCE: 'simulateur-esn', AGENCE: 'Cabinet Horizon' });
+    expect(contact.attributes.LIEN_SIMULATION).toContain('/simulateur-commission-esn-recrutement?type=mission&tjm=700');
+
+    const emails = bodyOf(fetchFn, '/smtp/email');
+    expect(emails[0].subject).toContain('ESN');
+    expect(emails[0].htmlContent).toContain('Revoir ma simulation');
+    expect(emails[0].htmlContent).not.toContain('grille-de-commissionnement');
+    expect(emails[0].textContent).not.toContain('Modèle de grille');
+    expect(emails[0].tags).toEqual(['lead-magnet', 'simulateur-esn']);
+    expect(emails[1].textContent).toContain('Page : Simulateur ESN & recrutement');
+    expect(emails[1].textContent).toContain('Société : Cabinet Horizon');
   });
 
   it('sans téléphone : pas d\'alerte de rappel', async () => {

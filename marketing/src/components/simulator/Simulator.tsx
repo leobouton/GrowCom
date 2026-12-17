@@ -24,6 +24,8 @@ import { formatEurSmart } from '../../lib/format';
 import { AddButton, ChoiceCards, FormSection, IconButton, NumberField, RemoveIcon, Segmented, SelectField } from './fields';
 import { ResultsPanel } from './ResultsPanel';
 import { LeadDialog } from '../lead/LeadDialog';
+import type { LeadSimulation } from '../../lib/lead/sources';
+import type { AgencySaleSimulationResult } from '@shared/commission-engine';
 import { DEMO_HREF } from '../../lib/site';
 import { withoutAttribution } from '../../lib/attribution';
 
@@ -40,6 +42,17 @@ function writeUrl(state: SimulatorState | null) {
 }
 
 const sameState = (a: SimulatorState, b: SimulatorState) => JSON.stringify(a) === JSON.stringify(b);
+
+/** Simulation jointe à une demande de PDF : le générateur PDF n'est chargé qu'au téléchargement. */
+function leadSimulation(state: SimulatorState, result: AgencySaleSimulationResult): LeadSimulation {
+  return {
+    query: encodeState(state),
+    downloadPdf: async (link) => {
+      const { downloadSimulationPdf } = await import('../../lib/pdf/simulation-pdf');
+      await downloadSimulationPdf(state, result, link);
+    },
+  };
+}
 
 export default function Simulator() {
   const [state, setState] = useState<SimulatorState>(() => cloneState(DEFAULT_STATE));
@@ -490,7 +503,7 @@ export default function Simulator() {
           salesPerYear={state.salesPerYear}
           actions={
             <div className="space-y-4">
-            <LeadDialog simulation={result ? { state, result } : null} />
+            <LeadDialog source="simulateur" simulation={result ? leadSimulation(state, result) : null} />
             <button
               type="button"
               onClick={copyLink}

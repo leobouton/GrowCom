@@ -19,7 +19,8 @@ export function organizationLd(): JsonLd {
     url: SITE.url,
     logo: { '@type': 'ImageObject', url: absoluteUrl('/logo-growcom.png'), width: 512, height: 512 },
     email: SITE.contactEmail,
-    description: 'Logiciel de calcul et de suivi des commissions des négociateurs pour les agences immobilières.',
+    description:
+      'Logiciel de calcul et de suivi des commissions des équipes commerciales : agences immobilières, ESN et cabinets de recrutement.',
   };
 }
 
@@ -65,6 +66,31 @@ export function simulatorLd(description: string): JsonLd {
       'Partage de la vente entre plusieurs intervenants',
       'Retenues (pack, redevance de réseau)',
       'Projection de la rémunération sur l’année',
+    ],
+    provider: { '@id': ORGANIZATION_ID },
+  };
+}
+
+export function staffingSimulatorLd(description: string): JsonLd {
+  return {
+    '@type': 'WebApplication',
+    '@id': `${absoluteUrl(ROUTES.esnSimulator)}#simulateur`,
+    name: 'Simulateur de commission ESN et cabinet de recrutement',
+    url: absoluteUrl(ROUTES.esnSimulator),
+    description,
+    applicationCategory: 'BusinessApplication',
+    operatingSystem: 'Tous (navigateur web)',
+    browserRequirements: 'JavaScript',
+    inLanguage: 'fr-FR',
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+    featureList: [
+      'Marge d’une mission en régie à partir du TJM et du coût du consultant',
+      'Commission récurrente chaque mois, sur la marge ou le chiffre d’affaires',
+      'Forfait par consultant en mission et prime de démarrage',
+      'Honoraires d’un placement en pourcentage du salaire du candidat',
+      'Seuils et paliers par tranche, au taux atteint ou avec effet rétroactif',
+      'Partage entre plusieurs intervenants et projection sur l’année',
     ],
     provider: { '@id': ORGANIZATION_ID },
   };

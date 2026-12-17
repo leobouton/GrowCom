@@ -3,7 +3,9 @@
  * Fonctions pures, partagées par le formulaire (messages immédiats) et le serveur (qui fait foi).
  */
 
-export type LeadSource = 'simulateur' | 'modele-grille';
+/** Page d'où vient la demande : simulateur immobilier, modèle de grille, simulateur ESN & recrutement. */
+export type LeadSource = 'simulateur' | 'modele-grille' | 'simulateur-esn';
+export const LEAD_SOURCES: readonly LeadSource[] = ['simulateur', 'modele-grille', 'simulateur-esn'];
 
 export const ATTRIBUTION_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'cid'] as const;
 export type AttributionKey = (typeof ATTRIBUTION_KEYS)[number];
@@ -117,11 +119,11 @@ export function validateLead(body: LeadRequestBody, now = Date.now()): LeadValid
   const firstName = cleanText(body.firstName, 60);
   if (firstName === undefined) errors.firstName = 'Prénom trop long (60 caractères max).';
   const agency = cleanText(body.agency, 100);
-  if (agency === undefined) errors.agency = 'Nom d\'agence trop long (100 caractères max).';
+  if (agency === undefined) errors.agency = 'Nom de l\'agence ou de la société trop long (100 caractères max).';
   const city = cleanText(body.city, 80);
   if (city === undefined) errors.city = 'Ville trop longue (80 caractères max).';
 
-  const source = body.source === 'simulateur' || body.source === 'modele-grille' ? body.source : null;
+  const source = (LEAD_SOURCES as readonly unknown[]).includes(body.source) ? (body.source as LeadSource) : null;
   if (!source) errors.source = 'Origine de la demande inconnue.';
 
   if (Object.keys(errors).length > 0 || !email || !source) return { ok: false, errors };

@@ -4,11 +4,10 @@
  * jamais dans l'URL. Le calcul du simulateur n'est jamais bloqué par ce formulaire.
  */
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import type { AgencySaleSimulationResult } from '@shared/commission-engine';
 import { ROUTES, SITE, TEMPLATE_FILES, TURNSTILE } from '../../lib/site';
 import { normalizeEmail, normalizePhone, type Attribution, type LeadSource } from '../../lib/lead/validation';
+import { LEAD_SOURCE_CONFIG, type LeadSimulation } from '../../lib/lead/sources';
 import { attributionParams } from '../../lib/attribution';
-import type { SimulatorState } from '../../simulator/state';
 
 const TEST_TURNSTILE_SITE_KEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY as string | undefined;
 
@@ -54,8 +53,8 @@ type Status = 'idle' | 'submitting' | 'success' | 'error';
 
 interface Props {
   source: LeadSource;
-  /** Simulation en cours (page simulateur) : permet le PDF du calcul. `query` = paramètres d'URL de la simulation. */
-  simulation?: { state: SimulatorState; result: AgencySaleSimulationResult; query: string } | null;
+  /** Simulation en cours (pages simulateur) : permet le PDF du calcul. */
+  simulation?: LeadSimulation | null;
   submitLabel?: string;
 }
 
@@ -204,8 +203,9 @@ export default function LeadForm({ source, simulation = null, submitLabel = 'Rec
     if (errors[field]) setErrors((e) => ({ ...e, [field]: undefined }));
   };
 
+  const config = LEAD_SOURCE_CONFIG[source];
   const simulationQuery = simulation?.query ?? null;
-  const simulationLink = `${SITE.url}${ROUTES.simulator}${simulationQuery ? `?${simulationQuery}` : ''}`;
+  const simulationLink = `${SITE.url}${config.simulatorPath ?? ROUTES.simulator}${simulationQuery ? `?${simulationQuery}` : ''}`;
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -280,8 +280,7 @@ export default function LeadForm({ source, simulation = null, submitLabel = 'Rec
     if (!simulation) return;
     setPdfState('working');
     try {
-      const { downloadSimulationPdf } = await import('../../lib/pdf/simulation-pdf');
-      await downloadSimulationPdf(simulation.state, simulation.result, simulationLink);
+      await simulation.downloadPdf(simulationLink);
       setPdfState('idle');
     } catch {
       setPdfState('error');
@@ -307,10 +306,14 @@ export default function LeadForm({ source, simulation = null, submitLabel = 'Rec
               {pdfState === 'working' ? 'Préparation du PDF…' : 'Télécharger mon calcul (PDF)'}
             </DownloadLink>
           )}
-          <DownloadLink href={TEMPLATE_FILES.xlsx} primary={!simulation}>
-            Modèle de grille (Excel, modifiable)
-          </DownloadLink>
-          <DownloadLink href={TEMPLATE_FILES.pdf}>Modèle de grille (PDF, à imprimer)</DownloadLink>
+          {config.templates && (
+            <>
+              <DownloadLink href={TEMPLATE_FILES.xlsx} primary={!simulation}>
+                Modèle de grille (Excel, modifiable)
+              </DownloadLink>
+              <DownloadLink href={TEMPLATE_FILES.pdf}>Modèle de grille (PDF, à imprimer)</DownloadLink>
+            </>
+          )}
         </div>
         {pdfState === 'error' && (
           <p className="mt-3 text-[0.85rem] font-medium text-[#c2410c]" role="alert">
@@ -320,10 +323,13 @@ export default function LeadForm({ source, simulation = null, submitLabel = 'Rec
         <p className="mt-5 text-[0.88rem] leading-relaxed text-ink-soft" aria-live="polite">
           {emailSent ? (
             <>
-              Nous vous avons aussi envoyé ces liens à <strong className="text-ink">{normalizeEmail(values.email)}</strong>.
+              Nous vous avons aussi envoyé {config.templates ? 'ces liens' : 'le lien de votre simulation'} à{' '}
+              <strong className="text-ink">{normalizeEmail(values.email)}</strong>.
             </>
-          ) : (
+          ) : config.templates ? (
             'Gardez ces fichiers : ils sont à vous.'
+          ) : (
+            'Gardez ce PDF : il est à vous.'
           )}
           {values.phone.trim() && ' Nous vous rappelons très vite.'}
         </p>
@@ -345,7 +351,7 @@ export default function LeadForm({ source, simulation = null, submitLabel = 'Rec
         <Input label={<>Email professionnel <span className="text-muted">(obligatoire)</span></>} name="email" type="email" inputMode="email" autoComplete="email" required value={values.email} onChange={set('email')} error={errors.email} />
         <div className="grid gap-4 sm:grid-cols-2">
           <Input label="Prénom" name="firstName" autoComplete="given-name" value={values.firstName} onChange={set('firstName')} error={errors.firstName} />
-          <Input label="Agence" name="agency" autoComplete="organization" value={values.agency} onChange={set('agency')} error={errors.agency} />
+          <Input label={config.organizationLabel} name="agency" autoComplete="organization" value={values.agency} onChange={set('agency')} error={errors.agency} />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <Input label="Ville" name="city" autoComplete="address-level2" value={values.city} onChange={set('city')} error={errors.city} />

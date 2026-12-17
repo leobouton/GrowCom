@@ -96,7 +96,7 @@ export function NumberField({
           className="num w-full min-w-0 rounded-xl bg-transparent px-3.5 py-2.5 text-[1rem] text-ink outline-none"
         />
         {suffix && (
-          <span aria-hidden="true" className="pr-3.5 text-[0.95rem] text-muted">
+          <span aria-hidden="true" className="whitespace-nowrap pr-3.5 text-[0.95rem] text-muted">
             {suffix}
           </span>
         )}
@@ -164,12 +164,12 @@ export function Segmented<T extends string>({ legend, value, options, onChange, 
 }
 
 /** Choix exclusif en cartes, avec une ligne d'explication par option. */
-export function ChoiceCards<T extends string>({ legend, value, options, onChange }: SegmentedProps<T>) {
+export function ChoiceCards<T extends string>({ legend, value, options, onChange, columns = 3 }: SegmentedProps<T> & { columns?: 2 | 3 }) {
   const name = useId();
   return (
     <fieldset>
       <legend className="mb-2 text-[0.88rem] font-medium text-ink">{legend}</legend>
-      <div className="grid gap-2 sm:grid-cols-3">
+      <div className={['grid gap-2', columns === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-3'].join(' ')}>
         {options.map((option) => {
           const selected = value === option.value;
           return (

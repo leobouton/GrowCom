@@ -4,14 +4,16 @@
  * Chaque image est une page HTML aux couleurs du site, photographiée par Chrome.
  *
  * Lancer : cd marketing && npm run generate:og   (Chrome doit être installé ; CHROME_PATH pour un autre chemin)
+ * Seulement certaines images : npm run generate:og -- og/accueil.png og/esn-recrutement.png
  * Les montants affichés viennent du moteur partagé.
  */
 import puppeteer from 'puppeteer-core';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { computeCommission, tiersFromThresholds } from '../../shared/commission-engine/index';
+import { computeCommission, simulateStaffingDeal, tiersFromThresholds } from '../../shared/commission-engine/index';
 import { CommissionRuleType } from '../../shared/types/index';
+import { DEFAULT_MISSION_STATE, DEFAULT_PLACEMENT_STATE, toStaffingInput } from '../src/simulator/esn-state';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
@@ -61,6 +63,36 @@ const slip = `
   </div>
 </div>`;
 
+// Exemple ESN : celui du simulateur ESN & recrutement (un mois de mission en régie)
+const esnOutcome = simulateStaffingDeal(toStaffingInput(DEFAULT_MISSION_STATE));
+if (!esnOutcome.ok) throw new Error('Exemple ESN invalide');
+const esn = esnOutcome.result;
+const esnProgress = esn.commission.tierProgress!;
+const placementOutcome = simulateStaffingDeal(toStaffingInput(DEFAULT_PLACEMENT_STATE));
+if (!placementOutcome.ok) throw new Error('Exemple placement invalide');
+const placement = placementOutcome.result;
+
+const esnSlip = `
+<div class="slip">
+  <div class="slip-label">Bordereau · mission en régie</div>
+  <div class="slip-row"><span>Marge du mois</span><b>${eur(esn.mission!.monthlyMargin)}</b></div>
+  ${esn.commission.lines
+    .map((line) => `<div class="slip-row muted"><span>Palier ${Math.round((line.rate ?? 0) * 100)} % de la marge</span><b>${eur(line.amount, 2)}</b></div>`)
+    .join('')}
+  <div class="slip-total"><span>Chaque mois</span><b>${eur(esn.commission.totalAmount, 2)}</b></div>
+  <div class="slip-next">Encore ${eur(esnProgress.remainingToNextTier ?? 0)} de marge pour passer à ${Math.round((esnProgress.nextTier?.rate ?? 0) * 100)} %
+    <div class="bar"><i style="width:${Math.round(esnProgress.progressToNextTier * 100)}%"></i></div>
+  </div>
+</div>`;
+
+// Accueil généraliste : les deux métiers, un exemple chacun
+const doors = `
+<div class="doors">
+  <div class="door"><div class="slip-label">Immobilier · une vente</div><div class="door-row"><span>Commission</span><b>${eur(example.totalAmount, 2)}</b></div></div>
+  <div class="door tilt"><div class="slip-label">ESN · un mois de mission</div><div class="door-row"><span>Commission</span><b>${eur(esn.commission.totalAmount, 2)}</b></div></div>
+  <div class="door"><div class="slip-label">Recrutement · un placement</div><div class="door-row"><span>Commission</span><b>${eur(placement.commission.totalAmount, 2)}</b></div></div>
+</div>`;
+
 interface Card {
   file: string;
   eyebrow: string;
@@ -72,6 +104,27 @@ interface Card {
 const CARDS: Card[] = [
   {
     file: 'og/accueil.png',
+    eyebrow: 'Logiciel de commissions',
+    title: 'Des commissions claires, <em>que chacun peut vérifier.</em>',
+    subtitle: 'Immobilier, ESN, cabinets de recrutement : la variable de vos commerciaux, calculée et expliquée.',
+    aside: doors,
+  },
+  {
+    file: 'og/esn-recrutement.png',
+    eyebrow: 'Pour les ESN et les cabinets de recrutement',
+    title: 'Des règles complexes, <em>un calcul limpide.</em>',
+    subtitle: 'Marge, récurrent mensuel, paliers, placements partagés : la variable de chacun, détaillée.',
+    aside: esnSlip,
+  },
+  {
+    file: 'og/simulateur-esn-recrutement.png',
+    eyebrow: 'Simulateur gratuit',
+    title: 'Calculez la commission <em>en ESN et en cabinet.</em>',
+    subtitle: 'Marge, TJM, récurrent mensuel, placements partagés. Sans inscription.',
+    aside: esnSlip,
+  },
+  {
+    file: 'og/immobilier.png',
     eyebrow: 'Pour les agences immobilières',
     title: 'Des commissions claires, <em>palier par palier.</em>',
     subtitle: 'Le calcul automatique de la rémunération de vos négociateurs.',
@@ -134,6 +187,11 @@ p { margin-top: 24px; font-size: 25px; line-height: 1.4; color: #3b3a44; max-wid
 .bar { position: relative; margin-top: 10px; height: 9px; border-radius: 9px; background: #dfe6c4; }
 .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 9px; background: #17161c; }
 .bar i::after { content: ''; position: absolute; right: -7px; top: -4px; width: 13px; height: 13px; border-radius: 50%; background: #c8e45c; border: 2.5px solid #17161c; }
+.doors { display: flex; flex-direction: column; gap: 18px; margin-top: 10px; }
+.door { background: #fffdf9; border: 1px solid #e0d8c9; border-radius: 22px; padding: 20px 26px; box-shadow: 0 24px 50px -24px rgba(23,22,28,.28); transform: rotate(-1.5deg); }
+.door.tilt { transform: rotate(1.5deg) translateX(-18px); }
+.door-row { margin-top: 10px; display: flex; justify-content: space-between; align-items: baseline; font-size: 18px; color: #3b3a44; }
+.door-row b { font-family: Fraunces, serif; font-weight: 520; font-size: 32px; letter-spacing: -.02em; color: #17161c; }
 .doc { background: #fffdf9; border: 1px solid #e0d8c9; border-radius: 22px; padding: 30px; transform: rotate(2deg); box-shadow: 0 30px 60px -24px rgba(23,22,28,.28); position: relative; height: 430px; }
 .doc-head { width: 60%; height: 22px; border-radius: 6px; background: #17161c; }
 .doc-line { margin-top: 16px; height: 10px; border-radius: 5px; background: #e0d8c9; }
@@ -169,13 +227,16 @@ async function main() {
   try {
     const page = await browser.newPage();
     await page.setViewport({ width: 1200, height: 630, deviceScaleFactor: 1 });
-    for (const card of CARDS) {
+    const only = process.argv.slice(2);
+    const cards = only.length > 0 ? CARDS.filter((card) => only.includes(card.file)) : CARDS;
+    for (const card of cards) {
       await page.setContent(cardHtml(card), { waitUntil: 'load' });
       await page.evaluate(() => document.fonts.ready);
       const path = resolve(root, 'public', card.file);
       await page.screenshot({ path: path as `${string}.png`, type: 'png' });
       console.log(`✓ public/${card.file}`);
     }
+    if (only.length > 0) return;
     await page.setViewport({ width: 512, height: 512, deviceScaleFactor: 1 });
     await page.setContent(LOGO_HTML, { waitUntil: 'load' });
     await page.evaluate(() => document.fonts.ready);

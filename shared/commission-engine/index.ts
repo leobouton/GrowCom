@@ -47,3 +47,28 @@ export type {
   SimulationIssue,
   SimulationOutcome,
 } from './simulator';
+export {
+  simulateStaffingDeal,
+  validateStaffingInput,
+  computePlacementFees,
+  computeMissionFigures,
+  buildStaffingConfig,
+  MAX_PLACEMENTS_PER_YEAR,
+  MAX_CONSULTANTS,
+  MAX_BILLED_DAYS_PER_MONTH,
+} from './staffing-simulator';
+export type {
+  StaffingDealKind,
+  PlacementFeeMode,
+  MissionBasis,
+  PlacementSimulationInput,
+  MissionSimulationInput,
+  StaffingSimulationInput,
+  PlacementFigures,
+  MissionFigures,
+  StaffingParticipantAmount,
+  StaffingProjectionPoint,
+  StaffingProjection,
+  StaffingSimulationResult,
+  StaffingSimulationOutcome,
+} from './staffing-simulator';

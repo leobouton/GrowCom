@@ -7,10 +7,12 @@
  */
 import { SITE, ROUTES, TEMPLATE_FILES } from '../site';
 import { decodeState, encodeState, DEFAULT_STATE } from '../../simulator/state';
+import { decodeState as decodeEsnState, encodeState as encodeEsnState, DEFAULT_STATE as DEFAULT_ESN_STATE } from '../../simulator/esn-state';
+import { LEAD_SOURCE_CONFIG } from './sources';
 import { upsertContact, sendTransactionalEmail, BrevoError, type BrevoAttributes } from './brevo';
 import { buildCallbackNotification, buildDeliveryEmail } from './emails';
 import { checkRateLimit, verifyTurnstile, type RateLimiterBinding } from './protection';
-import { validateLead, type Lead, type LeadRequestBody } from './validation';
+import { validateLead, type Lead, type LeadRequestBody, type LeadSource } from './validation';
 import { buildUnsubscribeLinks, unsubscribeSecret } from './unsubscribe';
 
 export interface LeadEnv {
@@ -64,10 +66,19 @@ const json = (status: number, body: unknown, headers: Record<string, string> = {
 const fail = (status: number, error: ErrorCode, message: string, extra: Record<string, unknown> = {}) =>
   json(status, { ok: false, error, message, ...extra });
 
-/** Lien vers la simulation, reconstruit à partir de paramètres nettoyés (jamais recopiés tels quels). */
-export function simulationLink(query: string | null): string | null {
+/**
+ * Lien vers la simulation, reconstruit à partir de paramètres nettoyés (jamais recopiés tels quels),
+ * sur la page du simulateur d'où vient la demande.
+ */
+export function simulationLink(query: string | null, source: LeadSource = 'simulateur'): string | null {
   if (!query) return null;
-  const state = decodeState(query.startsWith('?') ? query : `?${query}`);
+  const search = query.startsWith('?') ? query : `?${query}`;
+  if (source === 'simulateur-esn') {
+    const state = decodeEsnState(search);
+    const link = `${SITE.url}${ROUTES.esnSimulator}`;
+    return JSON.stringify(state) === JSON.stringify(DEFAULT_ESN_STATE) ? link : `${link}?${encodeEsnState(state)}`;
+  }
+  const state = decodeState(search);
   const link = `${SITE.url}${ROUTES.simulator}`;
   return JSON.stringify(state) === JSON.stringify(DEFAULT_STATE) ? link : `${link}?${encodeState(state)}`;
 }
@@ -150,7 +161,7 @@ export async function handleLeadRequest(request: Request, deps: LeadDeps): Promi
     }
   }
 
-  const link = simulationLink(lead.simulation);
+  const link = simulationLink(lead.simulation, lead.source);
 
   if (!env.BREVO_API_KEY) {
     if (env.LEAD_TEST_MODE === '1') {
@@ -186,12 +197,13 @@ export async function handleLeadRequest(request: Request, deps: LeadDeps): Promi
   if (sender) {
     const secret = unsubscribeSecret(env);
     const unsubscribe = secret ? await buildUnsubscribeLinks(lead.email, secret) : null;
+    const config = LEAD_SOURCE_CONFIG[lead.source];
     const links = {
       simulation: link,
       unsubscribe: unsubscribe?.page ?? null,
-      templateXlsx: `${SITE.url}${TEMPLATE_FILES.xlsx}`,
-      templatePdf: `${SITE.url}${TEMPLATE_FILES.pdf}`,
-      simulator: `${SITE.url}${ROUTES.simulator}`,
+      templateXlsx: config.templates ? `${SITE.url}${TEMPLATE_FILES.xlsx}` : null,
+      templatePdf: config.templates ? `${SITE.url}${TEMPLATE_FILES.pdf}` : null,
+      simulator: `${SITE.url}${config.simulatorPath ?? ROUTES.simulator}`,
     };
     const delivery = buildDeliveryEmail(lead, links, SITE.url, SITE.contactEmail);
     const email = {

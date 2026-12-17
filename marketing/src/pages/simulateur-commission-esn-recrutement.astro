@@ -1,0 +1,293 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import EsnSimulator from '../components/esn-simulator/EsnSimulator';
+import ArrowIcon from '../components/ArrowIcon.astro';
+import FaqList from '../components/FaqList.astro';
+import { ROUTES, DEMO_HREF_ESN } from '../lib/site';
+import { breadcrumbLd, faqLd, graph, staffingSimulatorLd, type FaqItem } from '../lib/seo';
+import { formatEur, formatEurSmart, formatPercent } from '../lib/format';
+import { simulateStaffingDeal, type StaffingSimulationInput } from '@shared/commission-engine';
+import { DEFAULT_MISSION_STATE, DEFAULT_PLACEMENT_STATE, cloneState, toStaffingInput } from '../simulator/esn-state';
+
+const title = 'Simulateur de commission ESN et recrutement : calcul gratuit';
+const description =
+  'Calculez la commission d’un ingénieur d’affaires ou d’un consultant en recrutement : marge, TJM, récurrent mensuel, paliers, placement partagé. Gratuit.';
+
+// Exemples chiffrés du contenu éditorial, calculés par le moteur (aucun montant écrit à la main)
+const run = (input: StaffingSimulationInput) => {
+  const outcome = simulateStaffingDeal(input);
+  if (!outcome.ok) throw new Error(outcome.issues.map((i) => i.message).join(' / '));
+  return outcome.result;
+};
+const missionState = { ...cloneState(DEFAULT_MISSION_STATE), consultants: 1, bonus: 0, rem: 'pct' as const, rate: 5 };
+const missionPct = run(toStaffingInput(missionState));
+const missionFixed = run(toStaffingInput({ ...missionState, rem: 'fix', fixed: 120 }));
+const placementState = { ...cloneState(DEFAULT_PLACEMENT_STATE), rem: 'pct' as const, rate: 15 };
+const placementPct = run(toStaffingInput(placementState));
+const m = missionPct.mission!;
+
+const faq: FaqItem[] = [
+  {
+    question: 'Comment calculer la commission d’un ingénieur d’affaires en ESN ?',
+    answer: `Partez de la marge de la mission : TJM de vente moins coût journalier du consultant, multiplié par les jours facturés. Avec un TJM de ${formatEurSmart(missionState.tjm)}, un coût de ${formatEurSmart(missionState.cost)} et ${missionState.days} jours par mois, la mission dégage ${formatEurSmart(m.monthlyMargin)} de marge par mois. Appliquez ensuite la règle du plan de variable : un pourcentage de la marge (${formatPercent(missionState.rate / 100)} donnent ${formatEurSmart(missionPct.commission.totalAmount)} par mois), un forfait par consultant en mission, une prime au démarrage, ou des paliers. Le simulateur de cette page fait ce calcul et en affiche le détail.`,
+  },
+  {
+    question: 'Faut-il commissionner sur la marge ou sur le chiffre d’affaires ?',
+    answer:
+      'Le chiffre d’affaires est simple à vérifier, mais il récompense aussi une mission vendue à prix cassé. La marge récompense la rentabilité (un bon TJM, un coût maîtrisé), à condition que le commercial puisse vérifier le coût retenu pour chaque consultant. Beaucoup d’ESN commissionnent sur la marge et montrent le calcul mission par mission pour éviter le doute.',
+  },
+  {
+    question: 'Comment fonctionne une commission récurrente sur une mission ?',
+    answer:
+      'La commission est calculée chaque mois, sur la marge ou le chiffre d’affaires du mois, tant que le consultant est en mission. Une prolongation la fait continuer, une fin de mission l’arrête. Le plan doit préciser si elle continue quand le commercial change de portefeuille ou quitte l’entreprise.',
+  },
+  {
+    question: 'Comment est commissionné un consultant en cabinet de recrutement ?',
+    answer: `Le plus souvent sur les honoraires facturés au client pour chaque placement, eux-mêmes calculés en pourcentage de la rémunération annuelle brute du candidat ou au forfait. Pour un salaire de ${formatEur(placementState.salary)} et des honoraires de ${formatPercent(placementState.fee / 100)}, le cabinet facture ${formatEur(placementPct.placement!.fees)} HT ; à ${formatPercent(placementState.rate / 100)}, la commission du consultant est de ${formatEurSmart(placementPct.commission.totalAmount)}. Seuils de déclenchement, paliers et partage entre business et recrutement viennent souvent s’ajouter.`,
+  },
+  {
+    question: 'Que devient la commission si le candidat part pendant la période de garantie ?',
+    answer:
+      'Cela dépend du plan de variable. Souvent, la commission n’est versée qu’à la fin de la période de garantie, ou elle est reprise si le cabinet doit remplacer le candidat ou rembourser ses honoraires. L’essentiel est de l’écrire avant le premier placement, pour que la règle ne se négocie pas au cas par cas.',
+  },
+  {
+    question: 'Les chiffres saisis dans le simulateur sont-ils enregistrés ?',
+    answer:
+      'Non. Le calcul se fait entièrement dans votre navigateur et rien n’est envoyé tant que vous ne demandez pas le PDF par email. Les paramètres sont seulement conservés dans l’adresse de la page, pour la recharger ou la partager.',
+  },
+];
+
+const jsonLd = graph(
+  staffingSimulatorLd(description),
+  faqLd(faq),
+  breadcrumbLd([
+    { name: 'ESN & Recrutement', path: ROUTES.esn },
+    { name: 'Simulateur de commission', path: ROUTES.esnSimulator },
+  ]),
+);
+
+const comparison = [
+  {
+    label: 'Ce que ça récompense',
+    revenue: 'Le volume vendu, quel que soit le prix obtenu.',
+    margin: 'La rentabilité : un bon TJM et un coût maîtrisé.',
+  },
+  {
+    label: 'Facilité de vérification',
+    revenue: 'Le CA est connu de tous et facile à contrôler.',
+    margin: 'Il faut un coût du consultant fiable, connu du commercial.',
+  },
+  {
+    label: 'Le risque',
+    revenue: 'Une mission vendue à prix cassé reste bien payée.',
+    margin: 'Un coût invisible fait douter de tout le calcul.',
+  },
+  {
+    label: 'À écrire dans le plan',
+    revenue: 'Les activités concernées (régie, forfait, formation…).',
+    margin: 'Ce qui entre dans le coût : salaire chargé, frais, intercontrat ?',
+  },
+];
+
+const disputes = [
+  ['Un coût du consultant mal défini', 'Salaire chargé, frais, intercontrat : si chacun calcule le coût à sa façon, la marge devient une opinion.'],
+  ['Un récurrent oublié', 'Une mission prolongée par avenant, un bon de commande renouvelé : la commission du mois s’arrête sans que personne ne le voie.'],
+  ['Un TJM renégocié', 'Une baisse de tarif au renouvellement : sur quelle marge commissionner, et à partir de quel mois ?'],
+  ['Un placement rompu pendant la garantie', 'Commission versée puis reprise, ou jamais versée : sans règle écrite, chacun a sa version.'],
+  ['Des affaires partagées sans règle', 'Qui a apporté le client, qui a trouvé le candidat, qui gère le compte : les parts doivent être écrites avant la signature.'],
+];
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  ogImage="/og/simulateur-esn-recrutement.png"
+  ogImageAlt="Simulateur de commission ESN et cabinet de recrutement GrowCom"
+  jsonLd={jsonLd}
+  sector="esn"
+>
+  <section class="relative isolate overflow-hidden border-b border-line">
+    <div aria-hidden="true" class="absolute -right-24 -top-32 -z-10 h-80 w-80 rounded-full bg-lime/30 blur-3xl"></div>
+    <div class="mx-auto max-w-6xl px-5 pb-10 pt-12 sm:px-8 md:pb-12 md:pt-16">
+      <p class="eyebrow">Simulateur gratuit · ESN & recrutement</p>
+      <h1 class="display mt-5 max-w-4xl text-[2.25rem] text-ink sm:text-[3.2rem]">
+        Calculez la commission <em>d'un ingénieur d'affaires ou d'un recruteur.</em>
+      </h1>
+      <p class="mt-5 max-w-2xl text-[1.08rem] leading-relaxed text-ink-soft">
+        Mission en régie ou placement, marge ou chiffre d'affaires, paliers, prime de démarrage, partage entre intervenants : le
+        résultat se met à jour à chaque saisie, avec le détail ligne par ligne et la projection sur l'année.
+      </p>
+      <p class="mt-4 flex items-center gap-2 text-sm text-muted">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" class="shrink-0 text-growth">
+          <path d="M4 7V5a4 4 0 0 1 8 0v2M3.5 7h9v6.5h-9z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path>
+        </svg>
+        Sans inscription. Vos chiffres restent dans votre navigateur.
+      </p>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-6xl px-5 pb-28 pt-10 sm:px-8 lg:pb-16">
+    <EsnSimulator client:idle={{ timeout: 500 }} />
+  </section>
+
+  <!-- ═══ Contenu éditorial ═══ -->
+  <div class="render-later border-t border-line bg-paper-deep/50">
+    <div class="mx-auto grid max-w-6xl gap-14 px-5 py-20 sm:px-8 lg:grid-cols-[1fr_18rem] lg:gap-16">
+      <article class="prose-gc min-w-0">
+        <h2 id="esn">Comment se calcule la commission d’un ingénieur d’affaires en ESN ?</h2>
+        <p>En régie, tout part de la marge de la mission, et la commission se répète chaque mois tant que le consultant est placé.</p>
+        <ol>
+          <li>
+            <strong>La marge journalière.</strong> TJM de vente moins coût journalier du consultant (son salaire chargé ramené à la
+            journée, ou le TJM d’achat d’un freelance). À {formatEurSmart(missionState.tjm)} de TJM pour un coût de
+            {formatEurSmart(missionState.cost)}, la marge est de <strong>{formatEurSmart(m.dailyMargin)} par jour</strong>, soit un
+            taux de marge de {formatPercent(Math.round(m.marginRate! * 1000) / 1000)}.
+          </li>
+          <li>
+            <strong>La marge du mois.</strong> Multipliée par les jours facturés : {missionState.days} jours donnent
+            <strong>{formatEurSmart(m.monthlyMargin)} de marge</strong> pour {formatEurSmart(m.monthlyRevenue)} de chiffre d’affaires.
+          </li>
+          <li>
+            <strong>La règle du plan.</strong> {formatPercent(missionState.rate / 100)} de la marge donnent
+            {formatEurSmart(missionPct.commission.totalAmount)} par mois ; un forfait de 120 € par consultant en mission donne
+            {formatEurSmart(missionFixed.commission.totalAmount)}. S’y ajoutent souvent une prime au démarrage et des paliers.
+          </li>
+        </ol>
+        <p>
+          Sur une mission de douze mois, l’écart entre deux règles en apparence proches se chiffre vite en milliers d’euros : comparez-les
+          dans le simulateur avant de les écrire dans un contrat.
+        </p>
+
+        <h2 id="recrutement">Et celle d’un consultant en cabinet de recrutement ?</h2>
+        <p>
+          Le cabinet facture des honoraires à chaque placement, le plus souvent un pourcentage de la rémunération annuelle brute du
+          candidat, parfois un forfait. Pour un salaire de {formatEur(placementState.salary)} et des honoraires de
+          {formatPercent(placementState.fee / 100)}, la facture est de <strong>{formatEur(placementPct.placement!.fees)} HT</strong>.
+        </p>
+        <p>
+          La commission du consultant se calcule sur ces honoraires : {formatPercent(placementState.rate / 100)} donnent
+          {formatEurSmart(placementPct.commission.totalAmount)}. Trois règles viennent souvent la compléter :
+        </p>
+        <ul>
+          <li>un <strong>seuil de déclenchement</strong> : rien n’est versé sous un certain montant d’honoraires facturés ;</li>
+          <li>des <strong>paliers</strong>, dont le taux augmente avec les honoraires facturés ;</li>
+          <li>
+            un <strong>partage</strong> entre celui qui a signé le client et celui qui a trouvé le candidat, quand ce ne sont pas les mêmes.
+          </li>
+        </ul>
+        <p>
+          Reste la période de garantie : si le candidat part pendant sa période d’essai, le cabinet le remplace ou rembourse une partie
+          de ses honoraires. Le plan doit dire ce que devient alors la commission.
+        </p>
+
+        <h2 id="base">Marge ou chiffre d’affaires : quelle base choisir ?</h2>
+        <p>Les deux se défendent ; ce qui compte, c’est que le commercial puisse vérifier la base qui sert à le payer.</p>
+        <div class="not-prose overflow-x-auto rounded-[1.1rem] border border-line bg-card">
+          <table class="w-full min-w-[36rem] text-left text-[0.92rem] leading-relaxed">
+            <caption class="sr-only">Comparaison entre une commission sur le chiffre d’affaires et une commission sur la marge</caption>
+            <thead class="bg-ink text-paper">
+              <tr>
+                <th scope="col" class="w-[24%] px-4 py-3 font-semibold text-paper"><span class="sr-only">Critère</span></th>
+                <th scope="col" class="px-4 py-3 font-semibold text-paper">Sur le chiffre d’affaires</th>
+                <th scope="col" class="px-4 py-3 font-semibold text-paper">Sur la marge</th>
+              </tr>
+            </thead>
+            <tbody>
+              {
+                comparison.map((row) => (
+                  <tr class="border-t border-line align-top">
+                    <th scope="row" class="px-4 py-3.5 font-semibold text-ink">{row.label}</th>
+                    <td class="px-4 py-3.5 text-ink-soft">{row.revenue}</td>
+                    <td class="px-4 py-3.5 text-ink-soft">{row.margin}</td>
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="partage">Hunter, account manager, recruteur : partager sans se fâcher</h2>
+        <p>
+          En ESN, une affaire passe souvent par plusieurs mains : le hunter ouvre le compte, l’account manager le développe, le recruteur
+          trouve le consultant. En cabinet, le business developer signe le client et le chargé de recherche présente le candidat.
+        </p>
+        <p>
+          Chaque partage doit répondre à deux questions, par écrit : <strong>quelle part pour chacun</strong>, et <strong>sur quel
+          cumul comptent ses paliers</strong> (sa part, ou l’affaire entière). Le simulateur répartit la commission au centime près
+          entre trois intervenants maximum.
+        </p>
+
+        <h2 id="litiges">Pourquoi les commissions finissent en litige</h2>
+        <p>Les désaccords naissent rarement d’un calcul faux. Ils naissent d’une règle que chacun lit à sa façon :</p>
+        <dl class="not-prose mt-6 grid gap-3 sm:grid-cols-2">
+          {
+            disputes.map(([term, detail], index) => (
+              <div class="rounded-[1rem] border border-line bg-card p-5">
+                <dt class="flex items-baseline gap-3 font-semibold text-ink">
+                  <span class="num font-display text-[1.1rem] text-muted">0{index + 1}</span>
+                  {term}
+                </dt>
+                <dd class="mt-2 text-[0.93rem] leading-relaxed text-ink-soft">{detail}</dd>
+              </div>
+            ))
+          }
+        </dl>
+        <p>
+          Beaucoup d’ESN et de cabinets de recrutement relèvent de la convention collective Syntec (IDCC 1486) ; le montant et le mode
+          de calcul de la commission, eux, se décident dans le contrat de travail et le plan de rémunération variable. C’est là que
+          tout doit être écrit. Ces repères sont généraux et ne remplacent pas l’avis d’un juriste ou de votre expert-comptable.
+        </p>
+        <p>
+          C’est ce que fait GrowCom : chaque règle du plan est appliquée automatiquement, chaque commission est accompagnée de son
+          détail ligne par ligne, et un écart se signale en un clic. <a href={ROUTES.esn}>Découvrir GrowCom pour les ESN et le
+          recrutement</a>.
+        </p>
+      </article>
+
+      <!-- Sommaire et prolongements -->
+      <aside class="lg:sticky lg:top-24 lg:self-start">
+        <nav aria-label="Sommaire de la page" class="rounded-[1.2rem] border border-line bg-card p-6">
+          <p class="text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-muted">Sur cette page</p>
+          <ul class="mt-4 space-y-2.5 text-[0.93rem]">
+            <li><a class="text-ink-soft hover:text-ink" href="#esn">La commission en ESN</a></li>
+            <li><a class="text-ink-soft hover:text-ink" href="#recrutement">La commission en cabinet</a></li>
+            <li><a class="text-ink-soft hover:text-ink" href="#base">Marge ou chiffre d’affaires</a></li>
+            <li><a class="text-ink-soft hover:text-ink" href="#partage">Partager une affaire</a></li>
+            <li><a class="text-ink-soft hover:text-ink" href="#litiges">Pourquoi les litiges arrivent</a></li>
+            <li><a class="text-ink-soft hover:text-ink" href="#faq">Questions fréquentes</a></li>
+          </ul>
+        </nav>
+        <a href={ROUTES.esn} class="group mt-4 block rounded-[1.2rem] bg-ink p-6 text-paper">
+          <p class="text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-lime">GrowCom</p>
+          <p class="mt-2 font-display text-[1.25rem] leading-snug text-paper" style="font-weight: 460">Vos règles complexes, calculées chaque mois sans tableur</p>
+          <span class="mt-4 inline-flex items-center gap-2 text-[0.88rem] font-semibold text-lime">Découvrir <ArrowIcon /></span>
+        </a>
+      </aside>
+    </div>
+  </div>
+
+  <section id="faq" class="render-later mx-auto max-w-3xl scroll-mt-24 px-5 pt-20 sm:px-8">
+    <p class="eyebrow">Questions fréquentes</p>
+    <h2 class="display mt-5 text-[2rem] sm:text-[2.6rem]">Commissions en ESN et en cabinet : <em>vos questions.</em></h2>
+    <FaqList items={faq} />
+  </section>
+
+  <section class="mx-auto max-w-6xl px-5 pt-20 sm:px-8">
+    <div class="grid gap-8 border-t-2 border-ink pt-10 md:grid-cols-[1.2fr_0.8fr] md:items-center">
+      <div>
+        <h2 class="display text-[1.8rem] sm:text-[2.3rem]">Faire ce calcul pour toute une équipe, chaque mois ?</h2>
+        <p class="mt-4 max-w-xl text-[1.02rem] leading-relaxed text-ink-soft">
+          GrowCom applique votre plan de variable à chaque affaire et à chaque mois de mission, montre à chacun le détail de sa
+          commission et prépare les montants pour la paie.
+        </p>
+      </div>
+      <div class="flex flex-col gap-3 md:items-end">
+        <a href={DEMO_HREF_ESN} class="btn btn-primary">Demander une démo <ArrowIcon /></a>
+        <a href={ROUTES.esn} class="link text-[0.92rem]">Découvrir GrowCom pour les ESN et le recrutement</a>
+      </div>
+    </div>
+    <p class="mt-10 max-w-2xl text-[0.85rem] leading-relaxed text-muted">
+      Les montants du simulateur sont indicatifs et dépendent entièrement des paramètres saisis.
+    </p>
+  </section>
+</BaseLayout>

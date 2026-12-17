@@ -1,0 +1,341 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import EsnCommissionSlip from '../components/EsnCommissionSlip.astro';
+import ArrowIcon from '../components/ArrowIcon.astro';
+import { ROUTES, DEMO_HREF_ESN, SITE } from '../lib/site';
+import { breadcrumbLd, graph } from '../lib/seo';
+
+const PILOT_HREF = `mailto:${SITE.contactEmail}?subject=${encodeURIComponent('Pilote GrowCom (ESN / recrutement)')}`;
+
+const problems = [
+  {
+    title: 'Du récurrent que personne ne suit',
+    text: "Une mission prolongée, un consultant remplacé, un TJM renégocié : chaque mois, il faut retrouver qui touche quoi, et sur quelle marge. Un oubli, et c'est la confiance qui s'effrite.",
+  },
+  {
+    title: 'Une marge que le commercial ne voit pas',
+    text: "L'ingénieur d'affaires connaît son TJM, rarement le coût exact du consultant. Commissionné sur une marge qu'il ne peut pas vérifier, il finit par douter de tout le calcul.",
+  },
+  {
+    title: 'Des affaires partagées qui fâchent',
+    text: "Business developer et chargé de recherche, hunter et account manager : sans règle écrite et appliquée à la lettre, chaque placement partagé devient une négociation.",
+  },
+];
+
+// Chaque règle est formulée comme dans un plan de variable, puis ce que GrowCom en fait.
+// Uniquement des fonctionnalités réellement disponibles dans l'app.
+const rules = [
+  {
+    quote: '5 % de la marge brute, chaque mois, tant que la mission tourne.',
+    title: 'Récurrent mensuel',
+    text: 'La commission de chaque mission est calculée chaque mois, sur la marge ou le chiffre d’affaires, avec une ligne par consultant placé.',
+  },
+  {
+    quote: '120 € par mois et par consultant en mission.',
+    title: 'Forfait par consultant',
+    text: 'Un montant fixe par consultant et par mois, qui suit automatiquement le nombre de consultants en mission.',
+  },
+  {
+    quote: '300 € à chaque démarrage de consultant.',
+    title: 'Primes à la signature',
+    text: 'Une prime versée une fois, au gain de l’affaire, en plus de la commission récurrente de la mission.',
+  },
+  {
+    quote: 'Rien sous 4 000 € d’honoraires, puis 10 %, et 15 % au-delà de 10 000 €.',
+    title: 'Seuils, paliers et plafonds',
+    text: 'Seuil de déclenchement, paliers par tranche ou au taux atteint, plafond par affaire : la grille s’applique à chaque affaire.',
+  },
+  {
+    quote: 'Placement partagé à 50 / 50 entre le business et le recrutement.',
+    title: 'Affaires partagées',
+    text: 'Chaque intervenant reçoit sa part, au centime près, sans centime perdu ni créé, et la voit sur son propre bordereau.',
+  },
+  {
+    quote: 'Une règle pour la régie, une autre pour le recrutement et la formation.',
+    title: 'Une règle par type d’affaire',
+    text: 'Chaque affaire est commissionnée selon son type (l’étiquette de votre CRM), avec une règle par défaut pour le reste.',
+  },
+  {
+    quote: '1 000 € de prime si l’objectif trimestriel de marge est atteint.',
+    title: 'Objectifs et primes',
+    text: 'Objectifs de chiffre d’affaires ou de marge, primes associées et progression visible en temps réel par chacun.',
+  },
+];
+
+const audiences = [
+  {
+    eyebrow: 'ESN',
+    title: 'Ingénieurs d’affaires et business managers',
+    items: [
+      'La marge de chaque mission, calculée à partir du chiffre d’affaires et du coût du consultant',
+      'Le récurrent mensuel, une ligne par consultant en mission',
+      'Les missions remontées depuis HubSpot ou Odoo : une mission terminée ne génère plus de commission',
+      'Les règles différentes pour la régie, le forfait ou la formation',
+    ],
+    cta: { href: ROUTES.esnSimulator, label: 'Simuler une mission en régie' },
+  },
+  {
+    eyebrow: 'Cabinets de recrutement',
+    title: 'Consultants et chargés de recherche',
+    items: [
+      'La commission sur les honoraires de chaque placement, avec seuils, paliers et plafonds',
+      'Le partage entre celui qui a signé le client et celui qui a trouvé le candidat',
+      'Un placement rompu pendant la garantie : le manager annule la commission en indiquant le motif, et tout reste tracé',
+      'Les objectifs de facturation et les primes de chacun, visibles à tout moment',
+    ],
+    cta: { href: `${ROUTES.esnSimulator}?type=placement`, label: 'Simuler un placement' },
+  },
+];
+
+const steps = [
+  {
+    title: 'Vous décrivez votre plan de variable',
+    text: 'En langage courant, comme il est écrit dans vos contrats. GrowCom le traduit en règles de calcul et vous montre des exemples chiffrés pour vérifier.',
+  },
+  {
+    title: 'Les affaires et les missions remontent',
+    text: 'Depuis HubSpot ou Odoo, missions récurrentes comprises, ou par simple import d’un export Excel ou CSV. Chaque affaire gagnée et chaque mois de mission déclenchent le calcul.',
+  },
+  {
+    title: 'Chacun voit sa variable',
+    text: 'L’ingénieur d’affaires et le consultant suivent leurs commissions et leurs objectifs ; le manager valide, gère les contestations et prépare la paie.',
+  },
+];
+---
+
+<BaseLayout
+  title="Logiciel de commissions pour ESN et cabinets de recrutement"
+  description="GrowCom calcule la variable de vos ingénieurs d'affaires et consultants en recrutement : marge, récurrent mensuel, paliers, placements partagés. Simulateur gratuit."
+  ogImage="/og/esn-recrutement.png"
+  ogImageAlt="GrowCom pour les ESN et les cabinets de recrutement : des règles complexes, un calcul limpide"
+  jsonLd={graph(breadcrumbLd([{ name: 'ESN & Recrutement', path: ROUTES.esn }]))}
+  sector="esn"
+>
+  <!-- ═══ Hero ═══ -->
+  <section class="relative isolate overflow-hidden">
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 1440 640"
+      preserveAspectRatio="none"
+      class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-full w-full"
+    >
+      <path
+        d="M-40 600C300 600 420 520 560 340S820 70 1180 60"
+        fill="none"
+        stroke="#17161c"
+        stroke-opacity="0.07"
+        stroke-width="3"
+        stroke-linecap="round"
+        pathLength="1"
+        stroke-dasharray="1"
+        style="animation: gc-draw 2.2s cubic-bezier(0.45, 0, 0.2, 1) 0.1s both"
+      ></path>
+    </svg>
+    <div
+      aria-hidden="true"
+      class="absolute right-[-8rem] top-[-6rem] -z-10 h-[28rem] w-[28rem] rounded-full bg-lime/35 blur-3xl sm:right-[-4rem]"
+    >
+    </div>
+
+    <div class="mx-auto grid max-w-6xl items-center gap-14 px-5 pb-20 pt-14 sm:px-8 md:pt-20 lg:grid-cols-[1.12fr_0.88fr] lg:gap-10 lg:pb-28">
+      <div>
+        <p class="eyebrow rise">Pour les ESN et les cabinets de recrutement</p>
+        <h1 class="display mt-6 text-[2.45rem] text-ink sm:text-6xl lg:text-[4.1rem]">
+          Des règles de commission complexes,<br class="hidden sm:inline" />
+          <em class="marker sm:whitespace-nowrap">un calcul limpide.</em>
+        </h1>
+        <p class="rise mt-7 max-w-xl text-[1.13rem] leading-relaxed text-ink-soft" style="--delay: 120ms">
+          Marge par mission, récurrent mensuel par consultant, paliers, placements partagés entre business et recrutement : GrowCom
+          applique votre plan de variable tel qu'il est écrit, et montre à chaque ingénieur d'affaires et à chaque consultant le
+          détail de chaque euro.
+        </p>
+        <div class="rise mt-9 flex flex-col gap-3 sm:flex-row sm:items-center" style="--delay: 220ms">
+          <a href={ROUTES.esnSimulator} class="btn btn-primary">
+            Simuler une commission
+            <ArrowIcon />
+          </a>
+          <a href={DEMO_HREF_ESN} class="btn btn-secondary">Demander une démo</a>
+        </div>
+        <p class="rise mt-5 flex items-center gap-2 text-sm text-muted" style="--delay: 320ms">
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" class="text-growth">
+            <path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+          Simulateur gratuit, sans inscription, calculé dans votre navigateur.
+        </p>
+      </div>
+
+      <div class="mx-auto w-full max-w-[25rem] lg:mr-0">
+        <EsnCommissionSlip />
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ Le constat ═══ -->
+  <section class="border-y border-line bg-paper-deep/60">
+    <div class="mx-auto max-w-6xl px-5 py-20 sm:px-8 md:py-24">
+      <div class="max-w-2xl">
+        <p class="eyebrow">Le constat</p>
+        <h2 class="display mt-5 text-[2.1rem] sm:text-5xl">
+          En ESN comme en cabinet, la variable se calcule encore <em>dans un tableur.</em>
+        </h2>
+      </div>
+      <ol class="mt-14 grid gap-10 md:grid-cols-3 md:gap-8">
+        {
+          problems.map((problem, index) => (
+            <li class="on-scroll border-t-2 border-ink pt-6">
+              <span class="num font-display text-[2.6rem] leading-none text-ink/25" style="font-weight: 400">
+                0{index + 1}
+              </span>
+              <h3 class="mt-4 text-lg font-semibold text-ink">{problem.title}</h3>
+              <p class="mt-3 leading-relaxed text-ink-soft">{problem.text}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <!-- ═══ Vos règles ═══ -->
+  <section id="regles" class="mx-auto max-w-6xl scroll-mt-24 px-5 py-20 sm:px-8 md:py-28">
+    <div class="grid gap-6 md:grid-cols-[0.9fr_1.1fr] md:items-end">
+      <div>
+        <p class="eyebrow">Vos règles, telles qu'elles sont écrites</p>
+        <h2 class="display mt-5 text-[2.1rem] sm:text-5xl">
+          Ce qui est écrit dans le plan <em>est ce qui est payé.</em>
+        </h2>
+      </div>
+      <p class="max-w-md text-[1.05rem] leading-relaxed text-ink-soft md:justify-self-end">
+        Les plans de variable des ESN et des cabinets cumulent souvent plusieurs règles. GrowCom les applique toutes ensemble, chaque
+        mois, sans ressaisie.
+      </p>
+    </div>
+
+    <div class="mt-14 grid gap-px overflow-hidden rounded-[1.4rem] border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
+      {
+        rules.map((rule) => (
+          <article class="on-scroll group flex flex-col bg-card p-7 transition-colors hover:bg-[#fffef8] sm:p-8">
+            <p class="font-display text-[1.18rem] leading-snug text-ink" style="font-weight: 440">
+              <span aria-hidden="true" class="text-[1.4rem] leading-none text-ink/30">«</span>&nbsp;{rule.quote}&nbsp;<span aria-hidden="true" class="text-[1.4rem] leading-none text-ink/30">»</span>
+            </p>
+            <div class="mt-auto pt-6">
+              <h3 class="flex items-center gap-2 text-[1rem] font-semibold text-ink">
+                <span aria-hidden="true" class="h-2 w-2 rounded-full bg-lime ring-[1.5px] ring-ink" />
+                {rule.title}
+              </h3>
+              <p class="mt-2 text-[0.95rem] leading-relaxed text-ink-soft">{rule.text}</p>
+            </div>
+          </article>
+        ))
+      }
+      <!-- Dernière case : renvoi vers le simulateur (2 colonnes sur grand écran pour compléter la grille) -->
+      <a href={ROUTES.esnSimulator} class="group flex flex-col justify-between bg-ink p-7 text-paper sm:p-8 lg:col-span-2">
+        <p class="text-xs font-semibold uppercase tracking-[0.16em] text-lime">Et la vôtre ?</p>
+        <p class="mt-4 font-display text-[1.45rem] leading-snug text-paper" style="font-weight: 440">
+          Testez votre propre règle sur une mission ou un placement.
+        </p>
+        <span class="mt-6 inline-flex items-center gap-2 text-[0.92rem] font-semibold text-lime">Ouvrir le simulateur <ArrowIcon /></span>
+      </a>
+    </div>
+  </section>
+
+  <!-- ═══ ESN / cabinets ═══ -->
+  <section class="mx-auto max-w-6xl px-5 pb-20 sm:px-8 md:pb-28">
+    <div class="grid gap-5 md:grid-cols-2">
+      {
+        audiences.map((audience) => (
+          <article class="flex flex-col rounded-[1.4rem] border border-line bg-card p-7 shadow-[var(--shadow-card)] sm:p-9">
+            <p class="eyebrow">{audience.eyebrow}</p>
+            <h2 class="display mt-4 text-[1.75rem] sm:text-[2rem]">{audience.title}</h2>
+            <ul class="mt-6 space-y-3.5">
+              {audience.items.map((item) => (
+                <li class="flex gap-3 leading-relaxed text-ink-soft">
+                  <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true" class="mt-1 shrink-0 text-growth">
+                    <path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  {item}
+                </li>
+              ))}
+            </ul>
+            <a href={audience.cta.href} class="link mt-8 inline-flex items-center gap-2 self-start text-[0.95rem] font-medium">
+              {audience.cta.label} <ArrowIcon />
+            </a>
+          </article>
+        ))
+      }
+    </div>
+  </section>
+
+  <!-- ═══ Mise en place ═══ -->
+  <section class="mx-auto max-w-6xl px-5 pb-20 sm:px-8 md:pb-28">
+    <div class="rounded-[1.8rem] border border-line bg-card px-6 py-14 shadow-[var(--shadow-card)] sm:px-12 md:py-16">
+      <p class="eyebrow">Mise en place</p>
+      <h2 class="display mt-5 max-w-2xl text-[2.1rem] sm:text-[2.8rem]">Opérationnel en trois temps.</h2>
+      <ol class="relative mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
+        <div aria-hidden="true" class="absolute left-0 right-0 top-5 hidden border-t-[1.5px] border-dashed border-line-strong md:block"></div>
+        {
+          steps.map((step, index) => (
+            <li class="on-scroll relative">
+              <span class="relative flex h-10 w-10 items-center justify-center rounded-full border-[1.5px] border-ink bg-card font-display text-lg text-ink">
+                {index + 1}
+              </span>
+              <h3 class="mt-5 text-lg font-semibold text-ink">{step.title}</h3>
+              <p class="mt-2.5 leading-relaxed text-ink-soft">{step.text}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <!-- ═══ Simulateur ═══ -->
+  <section class="mx-auto max-w-6xl px-5 sm:px-8">
+    <div class="relative isolate overflow-hidden rounded-[1.8rem] bg-ink px-6 py-16 text-paper sm:px-12 md:py-20">
+      <svg aria-hidden="true" viewBox="0 0 600 300" class="absolute -bottom-10 right-0 -z-10 h-72 w-[36rem] max-w-none opacity-20">
+        <path d="M0 290c130 0 180-40 235-125S360 20 520 18" fill="none" stroke="#c8e45c" stroke-width="3" stroke-linecap="round"></path>
+        <circle cx="548" cy="18" r="14" fill="#c8e45c"></circle>
+      </svg>
+      <div class="grid gap-10 md:grid-cols-[1.2fr_0.8fr] md:items-center">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-[0.16em] text-lime">Outil gratuit</p>
+          <h2 class="display mt-5 text-[2.1rem] text-paper sm:text-5xl">Faites le calcul sur vos propres chiffres.</h2>
+          <p class="mt-5 max-w-lg text-[1.05rem] leading-relaxed text-paper/75">
+            TJM, coût du consultant, salaire du candidat, paliers, prime de démarrage, partage entre intervenants : le simulateur vous
+            donne la commission, le détail ligne par ligne et la projection sur l'année.
+          </p>
+        </div>
+        <div class="flex flex-col gap-4 md:items-end">
+          <a href={ROUTES.esnSimulator} class="btn btn-lime w-full md:w-auto">
+            Ouvrir le simulateur
+            <ArrowIcon />
+          </a>
+          <ul class="space-y-1.5 text-sm text-paper/70 md:text-right">
+            <li>Sans inscription</li>
+            <li>Mission en régie ou placement</li>
+            <li>Lien partageable avec votre équipe</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ Entreprises pilotes (sans fausse preuve sociale) ═══ -->
+  <section class="mx-auto max-w-6xl px-5 pt-24 sm:px-8 md:pt-28">
+    <div class="grid gap-8 border-t-2 border-ink pt-10 md:grid-cols-[1fr_1fr] md:gap-16">
+      <div>
+        <p class="eyebrow">Où en est GrowCom</p>
+        <h2 class="display mt-5 text-[2rem] sm:text-[2.6rem]">Nous construisons l'outil avec des ESN et des cabinets pilotes.</h2>
+      </div>
+      <div class="md:pt-12">
+        <p class="text-[1.05rem] leading-relaxed text-ink-soft">
+          GrowCom est en phase de lancement. Nous cherchons quelques ESN et cabinets de recrutement prêts à nous confier leur plan de
+          variable, même (surtout) s'il est complexe, pour affiner l'outil avec eux. En échange : un accompagnement direct et une voix
+          dans les choix du produit.
+        </p>
+        <a href={PILOT_HREF} class="btn btn-secondary mt-7">
+          Devenir entreprise pilote
+          <ArrowIcon />
+        </a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

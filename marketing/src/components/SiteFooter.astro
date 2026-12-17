@@ -6,11 +6,19 @@ const year = new Date().getFullYear();
 
 const columns = [
   {
-    title: 'Outils gratuits',
+    title: 'Immobilier',
     links: [
-      { href: ROUTES.simulator, label: 'Simulateur de commission' },
+      { href: ROUTES.immo, label: 'GrowCom pour les agences' },
+      { href: ROUTES.simulator, label: 'Simulateur de commission négociateur' },
       { href: ROUTES.template, label: 'Modèle de grille de commissionnement' },
       { href: ROUTES.blog, label: 'Blog' },
+    ],
+  },
+  {
+    title: 'ESN & Recrutement',
+    links: [
+      { href: ROUTES.esn, label: 'GrowCom pour les ESN et cabinets' },
+      { href: ROUTES.esnSimulator, label: 'Simulateur de commission ESN et recrutement' },
     ],
   },
   {
@@ -18,11 +26,6 @@ const columns = [
     links: [
       { href: DEMO_HREF, label: 'Demander une démo' },
       { href: `mailto:${SITE.contactEmail}`, label: SITE.contactEmail },
-    ],
-  },
-  {
-    title: 'Informations',
-    links: [
       { href: ROUTES.legal, label: 'Mentions légales' },
       { href: ROUTES.privacy, label: 'Politique de confidentialité' },
     ],
@@ -46,7 +49,7 @@ const columns = [
       <div>
         <Logo tone="paper" />
         <p class="mt-5 max-w-xs text-[0.95rem] leading-relaxed text-paper/70">
-          Le calcul des commissions de vos négociateurs, automatique et lisible, palier par palier.
+          Le calcul des commissions de vos équipes commerciales, automatique et lisible, règle par règle.
         </p>
       </div>
       <div class="grid gap-10 sm:grid-cols-3">

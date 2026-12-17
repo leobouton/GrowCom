@@ -196,23 +196,13 @@ function applyDeductions(
 
 // ─── Validation ──────────────────────────────────────────────────────────────
 
-const isNonNegative = (n: number) => Number.isFinite(n) && n >= 0;
-const isRate = (n: number) => Number.isFinite(n) && n >= 0 && n <= 1;
+export const isNonNegative = (n: number) => Number.isFinite(n) && n >= 0;
+export const isRate = (n: number) => Number.isFinite(n) && n >= 0 && n <= 1;
 
-export function validateSimulationInput(input: AgencySaleSimulationInput): SimulationIssue[] {
-  const issues: SimulationIssue[] = [];
-  const add = (field: string, message: string) => issues.push({ field, message });
+type AddIssue = (field: string, message: string) => void;
 
-  if (!isNonNegative(input.salePrice)) add('salePrice', 'Le prix de vente doit être un montant positif.');
-  if (input.feesMode === 'PERCENT_OF_PRICE') {
-    if (!isRate(input.feesValue)) add('feesValue', 'Le taux d\'honoraires doit être compris entre 0 et 100 %.');
-  } else if (!isNonNegative(input.feesValue)) {
-    add('feesValue', 'Le montant des honoraires doit être positif.');
-  }
-  if (input.vatRate !== undefined && !isRate(input.vatRate)) add('vatRate', 'Le taux de TVA est invalide.');
-  if (!isNonNegative(input.priorRevenue)) add('priorRevenue', 'Le CA déjà réalisé doit être un montant positif.');
-
-  const { remuneration } = input;
+/** Contrôles de la règle de rémunération (pourcentage, forfait ou paliers), communs aux simulateurs. */
+export function validateRemuneration(remuneration: RemunerationInput, add: AddIssue): void {
   if (remuneration.mode === 'PERCENTAGE' && !isRate(remuneration.rate ?? 0)) {
     add('remuneration.rate', 'Le pourcentage doit être compris entre 0 et 100 %.');
   }
@@ -227,13 +217,33 @@ export function validateSimulationInput(input: AgencySaleSimulationInput): Simul
     const mins = tiers.map((t) => t.min);
     if (new Set(mins).size !== mins.length) add('remuneration.tiers', 'Deux paliers ne peuvent pas commencer au même montant.');
   }
+}
 
-  if (input.participants.length === 0) add('participants', 'Au moins un intervenant est requis.');
-  if (input.participants.some((p) => !isRate(p.share))) add('participants', 'Chaque part doit être comprise entre 0 et 100 %.');
-  const sharesSum = input.participants.reduce((sum, p) => sum + p.share, 0);
-  if (input.participants.length > 0 && Math.abs(sharesSum - 1) > SHARES_SUM_TOLERANCE) {
+/** Contrôles des intervenants : au moins un, parts entre 0 et 100 %, total de 100 %. */
+export function validateParticipants(participants: ParticipantInput[], add: AddIssue): void {
+  if (participants.length === 0) add('participants', 'Au moins un intervenant est requis.');
+  if (participants.some((p) => !isRate(p.share))) add('participants', 'Chaque part doit être comprise entre 0 et 100 %.');
+  const sharesSum = participants.reduce((sum, p) => sum + p.share, 0);
+  if (participants.length > 0 && Math.abs(sharesSum - 1) > SHARES_SUM_TOLERANCE) {
     add('participants', `Les parts doivent totaliser 100 % (actuellement ${roundCents(sharesSum * 100).toLocaleString('fr-FR')} %).`);
   }
+}
+
+export function validateSimulationInput(input: AgencySaleSimulationInput): SimulationIssue[] {
+  const issues: SimulationIssue[] = [];
+  const add = (field: string, message: string) => issues.push({ field, message });
+
+  if (!isNonNegative(input.salePrice)) add('salePrice', 'Le prix de vente doit être un montant positif.');
+  if (input.feesMode === 'PERCENT_OF_PRICE') {
+    if (!isRate(input.feesValue)) add('feesValue', 'Le taux d\'honoraires doit être compris entre 0 et 100 %.');
+  } else if (!isNonNegative(input.feesValue)) {
+    add('feesValue', 'Le montant des honoraires doit être positif.');
+  }
+  if (input.vatRate !== undefined && !isRate(input.vatRate)) add('vatRate', 'Le taux de TVA est invalide.');
+  if (!isNonNegative(input.priorRevenue)) add('priorRevenue', 'Le CA déjà réalisé doit être un montant positif.');
+
+  validateRemuneration(input.remuneration, add);
+  validateParticipants(input.participants, add);
 
   for (const d of input.deductions) {
     const valid = d.mode === 'PERCENT_OF_COMMISSION' ? isRate(d.value) : isNonNegative(d.value);

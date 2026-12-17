@@ -1,82 +1,124 @@
 ---
+/**
+ * Accueil généraliste : présente GrowCom à toutes les équipes commerciales commissionnées
+ * et oriente le visiteur vers son métier (immobilier, ou ESN et cabinets de recrutement).
+ * Les montants des deux exemples sont calculés au build par le moteur partagé.
+ */
 import BaseLayout from '../layouts/BaseLayout.astro';
-import CommissionSlip from '../components/CommissionSlip.astro';
 import ArrowIcon from '../components/ArrowIcon.astro';
-import { ROUTES, DEMO_HREF } from '../lib/site';
+import { ROUTES, DEMO_HREF, SITE } from '../lib/site';
 import { graph, organizationLd, websiteLd } from '../lib/seo';
+import { formatEur, formatEurSmart } from '../lib/format';
+import { computeCommission, simulateStaffingDeal, tiersFromThresholds } from '@shared/commission-engine';
+import { CommissionRuleType } from '@shared/types';
+import { DEFAULT_MISSION_STATE, toStaffingInput } from '../simulator/esn-state';
 
-const problems = [
+const PILOT_HREF = `mailto:${SITE.contactEmail}?subject=${encodeURIComponent('Pilote GrowCom')}`;
+
+// Exemple immobilier : le même que sur la page immobilier et dans le simulateur
+const immoFees = 11875;
+const immoExample = computeCommission({
+  config: {
+    type: CommissionRuleType.TIERED,
+    description: '',
+    examples: [],
+    tiers: tiersFromThresholds([
+      { from: 0, rate: 0.3 },
+      { from: 40000, rate: 0.35 },
+      { from: 60000, rate: 0.4 },
+    ]),
+  },
+  basisAmount: immoFees,
+  priorBasisAmount: 36500,
+});
+
+// Exemple ESN : l'exemple par défaut du simulateur ESN & recrutement
+const esnOutcome = simulateStaffingDeal(toStaffingInput(DEFAULT_MISSION_STATE));
+if (!esnOutcome.ok) throw new Error('Exemple ESN invalide');
+const esnExample = esnOutcome.result;
+
+const doors = [
   {
-    title: 'Une grille que personne ne relit',
-    text: "Elle est dans un Excel ou dans l'annexe du contrat signé à l'embauche. Au moment de la paie, chacun refait le calcul de son côté, et rarement de la même façon.",
+    eyebrow: 'Immobilier',
+    title: 'Agences et réseaux de mandataires',
+    text: 'Honoraires HT, grilles à paliers, ventes partagées entre prise de mandat et vente : la commission de chaque négociateur, calculée et expliquée.',
+    chips: ['Honoraires HT', 'Paliers', 'Mandat / vente', 'Redevance réseau'],
+    example: { label: `Vente · ${formatEur(immoFees)} d'honoraires HT`, amount: formatEurSmart(immoExample.totalAmount), unit: 'de commission' },
+    href: ROUTES.immo,
+    simulator: { href: ROUTES.simulator, label: 'Simulateur négociateur' },
   },
   {
-    title: 'Des écarts qui tournent au litige',
-    text: "Un palier mal appliqué, une vente partagée oubliée, une base HT confondue avec du TTC : quelques centaines d'euros suffisent à abîmer la confiance.",
+    eyebrow: 'ESN & Recrutement',
+    title: 'ESN et cabinets de recrutement',
+    text: 'Marge par mission, récurrent mensuel par consultant, placements partagés entre business et recrutement : même les règles les plus complexes, appliquées sans erreur.',
+    chips: ['Marge & TJM', 'Récurrent mensuel', 'Placements', 'Business / recrutement'],
+    example: {
+      label: `Mission · ${esnExample.mission ? formatEur(esnExample.mission.monthlyMargin) : ''} de marge par mois`,
+      amount: formatEurSmart(esnExample.commission.totalAmount),
+      unit: 'de commission par mois',
+    },
+    href: ROUTES.esn,
+    simulator: { href: ROUTES.esnSimulator, label: 'Simulateur ESN & recrutement' },
+  },
+];
+
+const reasons = [
+  {
+    title: 'Moins de départs',
+    text: "Un commercial qui doute de sa paie finit par regarder ailleurs. Quand chacun peut vérifier son calcul, le doute disparaît, et les meilleurs restent.",
   },
   {
-    title: 'Des objectifs qui restent abstraits',
-    text: "Sans savoir combien il manque pour le prochain palier, le négociateur avance à l'aveugle. Et un bon négociateur qui doute de sa paie finit par regarder ailleurs.",
+    title: 'Plus de performance',
+    text: "« Encore 6 200 € pour passer au palier suivant » : un objectif visible et chiffré motive bien plus qu'une grille oubliée en annexe d'un contrat.",
+  },
+  {
+    title: 'Un quotidien plus serein',
+    text: "Plus de tableur refait en fin de mois ni de discussion de couloir : un écart se signale en un clic et se règle avec le détail sous les yeux.",
   },
 ];
 
 const features = [
   {
-    title: 'Calcul automatique à chaque vente',
-    text: 'Pourcentage, forfait, paliers par tranche ou au taux atteint, seuils et plafonds : vos règles, appliquées sans ressaisie.',
+    title: 'Vos règles, appliquées à la lettre',
+    text: 'Pourcentage, forfait, paliers par tranche ou au taux atteint, seuils, plafonds, primes d’objectif : votre plan de variable, calculé sans ressaisie.',
     icon: 'M4 17l5-5 4 4 7-8M15 8h5v5',
   },
   {
     title: 'Un détail que tout le monde comprend',
-    text: "Chaque commission est accompagnée de son calcul ligne par ligne. Le négociateur voit d'où vient chaque euro.",
+    text: "Chaque commission est accompagnée de son calcul ligne par ligne. Chacun voit d'où vient chaque euro.",
     icon: 'M6 4h12v16l-3-2-3 2-3-2-3 2V4zM9 9h6M9 13h4',
   },
   {
-    title: 'Ventes partagées, au centime près',
-    text: 'Mandat, vente, apporteur : les parts sont réparties automatiquement, sans centime perdu ni créé.',
+    title: 'Affaires partagées, au centime près',
+    text: 'Mandat et vente, business et recrutement, hunter et account manager : les parts sont réparties automatiquement, sans centime perdu ni créé.',
     icon: 'M12 3v18M5 8l7-5 7 5M5 16l7 5 7-5',
   },
   {
-    title: 'Le prochain palier, toujours visible',
-    text: "Objectifs et paliers en temps réel : « encore 6 200 € pour passer à 40 % ». C'est ce qui transforme une grille en moteur.",
+    title: 'Les objectifs, toujours visibles',
+    text: 'Objectifs, primes et progression en temps réel, pour chaque commercial comme pour le manager.',
     icon: 'M4 20h16M7 16V10M12 16V6M17 16v-3',
   },
   {
     title: 'Les contestations, tracées',
-    text: "Le négociateur signale un écart en un clic, le manager tranche, tout est historisé. Fini les discussions de couloir.",
+    text: 'Un écart se signale en un clic, le manager tranche, tout est historisé. Fini les discussions de couloir.',
     icon: 'M5 5h14v10H9l-4 4V5zM12 8v3M12 13.5v.01',
   },
   {
-    title: 'Prêt pour la paie',
-    text: 'Validation par le manager, puis export des montants à verser. Les ventes arrivent par import Excel ou depuis HubSpot et Odoo.',
+    title: 'Branché sur vos outils',
+    text: 'Les affaires arrivent par import Excel ou depuis HubSpot et Odoo ; le manager valide, puis exporte les montants à verser.',
     icon: 'M7 3h7l5 5v13H7V3zM14 3v5h5M10 13h6M10 17h6',
-  },
-];
-
-const steps = [
-  {
-    title: 'Vous décrivez votre grille',
-    text: "En langage courant, comme elle est rédigée dans vos contrats. GrowCom la traduit en règle de calcul et vous montre des exemples chiffrés pour vérifier.",
-  },
-  {
-    title: 'Les ventes remontent',
-    text: "Par import d'un export Excel ou CSV de votre logiciel, ou directement depuis votre CRM. Chaque vente gagnée déclenche le calcul.",
-  },
-  {
-    title: 'Chacun voit sa commission',
-    text: 'Le négociateur suit ses gains et son prochain palier ; le manager valide, gère les contestations et prépare la paie.',
   },
 ];
 ---
 
 <BaseLayout
-  title="Logiciel de commissions pour agences immobilières | GrowCom"
-  description="GrowCom calcule automatiquement les commissions de vos négociateurs immobiliers, palier par palier, et leur montre le détail de chaque euro. Simulateur gratuit."
+  title="GrowCom : logiciel de calcul des commissions commerciales"
+  description="GrowCom calcule automatiquement les commissions de vos équipes commerciales et montre à chacun le détail de chaque euro. Immobilier, ESN, cabinets de recrutement."
+  ogImageAlt="GrowCom : des commissions claires, que chacun peut vérifier"
   jsonLd={graph(organizationLd(), websiteLd())}
 >
   <!-- ═══ Hero ═══ -->
   <section class="relative isolate overflow-hidden">
-    <!-- Courbe de croissance du logo, dessinée au chargement -->
     <svg
       aria-hidden="true"
       viewBox="0 0 1440 640"
@@ -101,56 +143,90 @@ const steps = [
     >
     </div>
 
-    <div class="mx-auto grid max-w-6xl items-center gap-14 px-5 pb-20 pt-14 sm:px-8 md:pt-20 lg:grid-cols-[1.12fr_0.88fr] lg:gap-10 lg:pb-28">
-      <div>
-        <p class="eyebrow rise">Pour les agences immobilières</p>
+    <div class="mx-auto max-w-6xl px-5 pb-20 pt-14 sm:px-8 md:pt-20 lg:pb-24">
+      <div class="max-w-3xl">
+        <p class="eyebrow rise">Logiciel de commissions</p>
         <h1 class="display mt-6 text-[2.55rem] text-ink sm:text-6xl lg:text-[4.35rem]">
           Des commissions claires,<br />
-          <em class="marker sm:whitespace-nowrap">palier par palier.</em>
+          <em class="marker sm:whitespace-nowrap">que chacun peut vérifier.</em>
         </h1>
-        <p class="rise mt-7 max-w-xl text-[1.13rem] leading-relaxed text-ink-soft" style="--delay: 120ms">
-          GrowCom calcule automatiquement la rémunération variable de vos négociateurs et leur montre le détail de chaque euro.
-          Moins de litiges, des objectifs concrets, et une paie qui ne se refait plus à la main.
-        </p>
-        <div class="rise mt-9 flex flex-col gap-3 sm:flex-row sm:items-center" style="--delay: 220ms">
-          <a href={ROUTES.simulator} class="btn btn-primary">
-            Simuler une commission
-            <ArrowIcon />
-          </a>
-          <a href={ROUTES.template} class="btn btn-secondary">Télécharger le modèle de grille</a>
-        </div>
-        <p class="rise mt-5 flex items-center gap-2 text-sm text-muted" style="--delay: 320ms">
-          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" class="text-growth">
-            <path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
-          </svg>
-          Simulateur gratuit, sans inscription, calculé dans votre navigateur.
+        <p class="rise mt-7 max-w-2xl text-[1.13rem] leading-relaxed text-ink-soft" style="--delay: 120ms">
+          GrowCom calcule automatiquement la rémunération variable de vos équipes commerciales et montre à chacun le détail de chaque
+          euro. Moins de litiges, des objectifs concrets, et une paie qui ne se refait plus à la main.
         </p>
       </div>
 
-      <div class="mx-auto w-full max-w-[25rem] lg:mr-0">
-        <CommissionSlip />
+      <!-- Le visiteur choisit son métier -->
+      <div class="rise mt-12" style="--delay: 220ms">
+        <p class="text-[0.88rem] font-semibold text-ink">Vous êtes :</p>
+        <div class="mt-4 grid gap-5 md:grid-cols-2">
+          {
+            doors.map((door) => (
+              <article class="group relative flex flex-col rounded-[1.4rem] border border-line bg-card p-6 shadow-[var(--shadow-card)] transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-slip)] sm:p-8">
+                <div class="flex items-start justify-between gap-4">
+                  <p class="eyebrow">{door.eyebrow}</p>
+                  <span
+                    aria-hidden="true"
+                    class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line-strong text-ink transition-colors group-hover:border-ink group-hover:bg-lime"
+                  >
+                    <ArrowIcon />
+                  </span>
+                </div>
+                <h2 class="mt-4 font-display text-[1.6rem] leading-tight text-ink sm:text-[1.85rem]" style="font-weight: 460">
+                  <a href={door.href} class="after:absolute after:inset-0 after:rounded-[1.4rem]">
+                    {door.title}
+                  </a>
+                </h2>
+                <p class="mt-3 leading-relaxed text-ink-soft">{door.text}</p>
+
+                <!-- Un exemple chiffré, façon ligne de bordereau -->
+                <div class="num mt-6 rounded-xl border border-dashed border-line-strong bg-paper/70 px-4 py-3">
+                  <div class="leader text-[0.9rem]">
+                    <span class="text-ink-soft">{door.example.label}</span>
+                    <span class="font-display text-[1.35rem] leading-none text-ink" style="font-weight: 520">{door.example.amount}</span>
+                  </div>
+                  <p class="mt-1 text-right text-[0.75rem] text-muted">{door.example.unit}</p>
+                </div>
+
+                <ul class="mt-5 flex flex-wrap gap-2" aria-label="Ce que GrowCom gère">
+                  {door.chips.map((chip) => (
+                    <li class="rounded-full border border-line-strong px-3 py-1 text-[0.8rem] font-medium text-ink-soft">{chip}</li>
+                  ))}
+                </ul>
+
+                <a
+                  href={door.simulator.href}
+                  class="relative z-10 mt-6 inline-flex items-center gap-2 self-start text-[0.9rem] font-semibold text-primary-700 underline decoration-primary-300 underline-offset-4 hover:decoration-primary-700"
+                >
+                  {door.simulator.label}
+                  <ArrowIcon />
+                </a>
+              </article>
+            ))
+          }
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- ═══ Le constat ═══ -->
+  <!-- ═══ Pourquoi ═══ -->
   <section class="border-y border-line bg-paper-deep/60">
     <div class="mx-auto max-w-6xl px-5 py-20 sm:px-8 md:py-24">
       <div class="max-w-2xl">
-        <p class="eyebrow">Le constat</p>
+        <p class="eyebrow">Pourquoi c'est important</p>
         <h2 class="display mt-5 text-[2.1rem] sm:text-5xl">
-          Dans beaucoup d'agences, la commission reste <em>une boîte noire.</em>
+          Une commission comprise, <em>c'est une équipe qui reste.</em>
         </h2>
       </div>
       <ol class="mt-14 grid gap-10 md:grid-cols-3 md:gap-8">
         {
-          problems.map((problem, index) => (
+          reasons.map((reason, index) => (
             <li class="on-scroll border-t-2 border-ink pt-6">
               <span class="num font-display text-[2.6rem] leading-none text-ink/25" style="font-weight: 400">
                 0{index + 1}
               </span>
-              <h3 class="mt-4 text-lg font-semibold text-ink">{problem.title}</h3>
-              <p class="mt-3 leading-relaxed text-ink-soft">{problem.text}</p>
+              <h3 class="mt-4 text-lg font-semibold text-ink">{reason.title}</h3>
+              <p class="mt-3 leading-relaxed text-ink-soft">{reason.text}</p>
             </li>
           ))
         }
@@ -164,12 +240,11 @@ const steps = [
       <div>
         <p class="eyebrow">Ce que fait GrowCom</p>
         <h2 class="display mt-5 text-[2.1rem] sm:text-5xl">
-          Tout ce qui se joue entre <em>la vente</em> et la fiche de paie.
+          Tout ce qui se joue entre <em>l'affaire signée</em> et la fiche de paie.
         </h2>
       </div>
       <p class="max-w-md text-[1.05rem] leading-relaxed text-ink-soft md:justify-self-end">
-        Un seul outil pour calculer, expliquer, valider et verser les commissions, pensé pour le directeur d'agence comme pour le
-        négociateur.
+        Un seul outil pour calculer, expliquer, valider et verser les commissions, pensé pour le dirigeant comme pour chaque commercial.
       </p>
     </div>
 
@@ -179,14 +254,7 @@ const steps = [
           <article class="on-scroll group bg-card p-7 transition-colors hover:bg-[#fffef8] sm:p-8">
             <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-paper text-ink ring-1 ring-line transition-colors group-hover:bg-lime-soft group-hover:ring-lime">
               <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-                <path
-                  d={feature.icon}
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.7"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
+                <path d={feature.icon} fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
             </span>
             <h3 class="mt-6 text-[1.08rem] font-semibold text-ink">{feature.title}</h3>
@@ -197,76 +265,55 @@ const steps = [
     </div>
   </section>
 
-  <!-- ═══ Comment ça marche ═══ -->
-  <section class="mx-auto max-w-6xl px-5 pb-20 sm:px-8 md:pb-28">
-    <div class="rounded-[1.8rem] border border-line bg-card px-6 py-14 shadow-[var(--shadow-card)] sm:px-12 md:py-16">
-      <p class="eyebrow">Mise en place</p>
-      <h2 class="display mt-5 max-w-2xl text-[2.1rem] sm:text-[2.8rem]">Opérationnel en trois temps.</h2>
-      <ol class="relative mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
-        <!-- fil conducteur entre les étapes -->
-        <div aria-hidden="true" class="absolute left-0 right-0 top-5 hidden border-t-[1.5px] border-dashed border-line-strong md:block"></div>
-        {
-          steps.map((step, index) => (
-            <li class="on-scroll relative">
-              <span class="relative flex h-10 w-10 items-center justify-center rounded-full border-[1.5px] border-ink bg-card font-display text-lg text-ink">
-                {index + 1}
-              </span>
-              <h3 class="mt-5 text-lg font-semibold text-ink">{step.title}</h3>
-              <p class="mt-2.5 leading-relaxed text-ink-soft">{step.text}</p>
-            </li>
-          ))
-        }
-      </ol>
-    </div>
-  </section>
-
-  <!-- ═══ Simulateur ═══ -->
-  <section class="mx-auto max-w-6xl px-5 sm:px-8">
+  <!-- ═══ Simulateurs ═══ -->
+  <section id="simulateurs" class="mx-auto max-w-6xl scroll-mt-24 px-5 sm:px-8">
     <div class="relative isolate overflow-hidden rounded-[1.8rem] bg-ink px-6 py-16 text-paper sm:px-12 md:py-20">
       <svg aria-hidden="true" viewBox="0 0 600 300" class="absolute -bottom-10 right-0 -z-10 h-72 w-[36rem] max-w-none opacity-20">
         <path d="M0 290c130 0 180-40 235-125S360 20 520 18" fill="none" stroke="#c8e45c" stroke-width="3" stroke-linecap="round"></path>
         <circle cx="548" cy="18" r="14" fill="#c8e45c"></circle>
       </svg>
-      <div class="grid gap-10 md:grid-cols-[1.2fr_0.8fr] md:items-center">
-        <div>
-          <p class="text-xs font-semibold uppercase tracking-[0.16em] text-lime">Outil gratuit</p>
-          <h2 class="display mt-5 text-[2.1rem] text-paper sm:text-5xl">Faites le calcul sur vos propres chiffres.</h2>
-          <p class="mt-5 max-w-lg text-[1.05rem] leading-relaxed text-paper/75">
-            Prix de vente, honoraires, paliers, partage mandat / vente : le simulateur vous donne la commission du négociateur, le
-            détail palier par palier et la projection sur l'année.
-          </p>
-        </div>
-        <div class="flex flex-col gap-4 md:items-end">
-          <a href={ROUTES.simulator} class="btn btn-lime w-full md:w-auto">
-            Ouvrir le simulateur
-            <ArrowIcon />
-          </a>
-          <ul class="space-y-1.5 text-sm text-paper/70 md:text-right">
-            <li>Sans inscription</li>
-            <li>Paliers par tranche ou au taux atteint</li>
-            <li>Lien partageable avec votre équipe</li>
-          </ul>
-        </div>
+      <p class="text-xs font-semibold uppercase tracking-[0.16em] text-lime">Outils gratuits</p>
+      <h2 class="display mt-5 max-w-2xl text-[2.1rem] text-paper sm:text-5xl">Faites le calcul sur vos propres chiffres.</h2>
+      <p class="mt-5 max-w-xl text-[1.05rem] leading-relaxed text-paper/75">
+        Sans inscription, calculé dans votre navigateur, avec le détail ligne par ligne et la projection sur l'année.
+      </p>
+      <div class="mt-10 grid gap-4 md:grid-cols-2">
+        <a href={ROUTES.simulator} class="group flex flex-col rounded-[1.2rem] border border-paper/15 bg-paper/5 p-6 transition-colors hover:border-lime/60 hover:bg-paper/10">
+          <span class="text-[0.75rem] font-semibold uppercase tracking-[0.14em] text-paper/55">Immobilier</span>
+          <span class="mt-2 font-display text-[1.45rem] leading-snug text-paper" style="font-weight: 440">Commission d'un négociateur</span>
+          <span class="mt-2 text-[0.92rem] leading-relaxed text-paper/70">Honoraires, paliers, partage mandat / vente, retenues.</span>
+          <span class="mt-5 inline-flex items-center gap-2 text-[0.92rem] font-semibold text-lime">Ouvrir le simulateur <ArrowIcon /></span>
+        </a>
+        <a href={ROUTES.esnSimulator} class="group flex flex-col rounded-[1.2rem] border border-paper/15 bg-paper/5 p-6 transition-colors hover:border-lime/60 hover:bg-paper/10">
+          <span class="text-[0.75rem] font-semibold uppercase tracking-[0.14em] text-paper/55">ESN & Recrutement</span>
+          <span class="mt-2 font-display text-[1.45rem] leading-snug text-paper" style="font-weight: 440">Commission d'un ingénieur d'affaires ou d'un recruteur</span>
+          <span class="mt-2 text-[0.92rem] leading-relaxed text-paper/70">Marge, TJM, récurrent mensuel, prime de démarrage, placements.</span>
+          <span class="mt-5 inline-flex items-center gap-2 text-[0.92rem] font-semibold text-lime">Ouvrir le simulateur <ArrowIcon /></span>
+        </a>
       </div>
     </div>
   </section>
 
-  <!-- ═══ Agences pilotes (sans fausse preuve sociale) ═══ -->
+  <!-- ═══ Entreprises pilotes (sans fausse preuve sociale) ═══ -->
   <section class="mx-auto max-w-6xl px-5 pt-24 sm:px-8 md:pt-28">
     <div class="grid gap-8 border-t-2 border-ink pt-10 md:grid-cols-[1fr_1fr] md:gap-16">
       <div>
         <p class="eyebrow">Où en est GrowCom</p>
-        <h2 class="display mt-5 text-[2rem] sm:text-[2.6rem]">Nous construisons l'outil avec des agences pilotes.</h2>
+        <h2 class="display mt-5 text-[2rem] sm:text-[2.6rem]">Nous construisons l'outil avec des entreprises pilotes.</h2>
       </div>
       <div class="md:pt-12">
         <p class="text-[1.05rem] leading-relaxed text-ink-soft">
-          GrowCom est en phase de lancement. Nous cherchons quelques agences prêtes à nous confier leur grille de commissionnement
-          pour affiner l'outil avec elles. En échange : un accompagnement direct et une voix dans les choix du produit.
+          GrowCom est en phase de lancement. Agences immobilières, ESN ou cabinets de recrutement : nous cherchons quelques équipes
+          prêtes à nous confier leur plan de commissionnement pour affiner l'outil avec elles. En échange : un accompagnement direct et
+          une voix dans les choix du produit.
         </p>
-        <a href={DEMO_HREF} class="btn btn-secondary mt-7">
-          Devenir agence pilote
-          <ArrowIcon />
-        </a>
+        <div class="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <a href={PILOT_HREF} class="btn btn-secondary">
+            Devenir entreprise pilote
+            <ArrowIcon />
+          </a>
+          <a href={DEMO_HREF} class="link text-[0.95rem] font-medium">Ou demander une démo</a>
+        </div>
       </div>
     </div>
   </section>

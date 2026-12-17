@@ -7,8 +7,13 @@ Objectif : savoir **quel email a généré quel contact**. Il suffit d'ajouter q
 Adresse de base (le simulateur est la meilleure page d'arrivée pour un cold email) :
 
 ```
-https://growcom.fr/simulateur-commission-negociateur-immobilier
+https://growcom.fr/simulateur-commission-negociateur-immobilier      ← agences immobilières
+https://growcom.fr/simulateur-commission-esn-recrutement             ← ESN (mission en régie)
+https://growcom.fr/simulateur-commission-esn-recrutement?type=placement   ← cabinets de recrutement
 ```
+
+Pour une présentation plutôt qu'un calcul : `https://growcom.fr/immobilier` ou `https://growcom.fr/esn-recrutement`.
+Avec `?type=placement`, ajoute les autres paramètres avec `&` (pas un second `?`).
 
 On ajoute `?` puis les paramètres, séparés par `&` :
 
@@ -33,7 +38,7 @@ Règles simples :
 ## 2. Ce que fait le site
 
 - Les paramètres restent dans l'adresse et **suivent le visiteur de page en page** (accueil → simulateur → modèle de grille). Rien n'est stocké dans son navigateur : pas de cookie, pas de bandeau de consentement.
-- Quand il demande un document, les paramètres sont enregistrés sur le contact Brevo : attributs `UTM_SOURCE`, `UTM_MEDIUM`, `UTM_CAMPAIGN`, `UTM_CONTENT`, `UTM_TERM`, `CAMPAGNE_ID` (= `cid`), avec `SOURCE` (simulateur ou modèle), `DATE_DEMANDE`, et `RAPPEL_DEMANDE` s'il a laissé son numéro.
+- Quand il demande un document, les paramètres sont enregistrés sur le contact Brevo : attributs `UTM_SOURCE`, `UTM_MEDIUM`, `UTM_CAMPAIGN`, `UTM_CONTENT`, `UTM_TERM`, `CAMPAGNE_ID` (= `cid`), avec `SOURCE` (`simulateur` pour l'immobilier, `simulateur-esn` pour ESN et recrutement, `modele-grille`), `DATE_DEMANDE`, et `RAPPEL_DEMANDE` s'il a laissé son numéro.
 - Si la même personne revient plus tard par une autre campagne, ses attributs sont **mis à jour avec la dernière campagne** (« dernier contact »).
 - Le bouton « Copier le lien de cette simulation » retire ces paramètres : un collègue à qui le lien est transmis n'est pas attribué à la campagne de quelqu'un d'autre.
 

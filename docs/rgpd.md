@@ -10,13 +10,13 @@ Ce document est le **registre des traitements** du site marketing (article 30 du
 
 ---
 
-## Traitement 1 — Demandes de documents (simulateur et modèle de grille)
+## Traitement 1 — Demandes de documents (simulateurs et modèle de grille)
 
 | Rubrique | Contenu |
 | --- | --- |
 | Finalités | Envoyer le document demandé ; rappeler la personne si elle a laissé son numéro ; lui envoyer ponctuellement des informations sur GrowCom |
-| Personnes concernées | Professionnels de l'immobilier (directeurs d'agence, négociateurs) |
-| Données | Email (obligatoire) ; prénom, agence, ville, téléphone (facultatifs) ; page d'origine, date, paramètres de campagne (UTM), lien vers la simulation |
+| Personnes concernées | Professionnels de l'immobilier (directeurs d'agence, négociateurs), des ESN et des cabinets de recrutement (dirigeants, managers commerciaux) |
+| Données | Email (obligatoire) ; prénom, agence ou société, ville, téléphone (facultatifs) ; page d'origine, date, paramètres de campagne (UTM), lien vers la simulation |
 | Bases légales | Document et rappel : demande de la personne (mesures précontractuelles, art. 6.1.b). Informations sur GrowCom : **intérêt légitime** (art. 6.1.f), prospection entre professionnels en lien avec leur activité, avec information au moment de la collecte et opposition en un clic dans chaque email |
 | Décision prise | Pas de case à cocher : email obligatoire pour recevoir le document, téléphone facultatif valant demande de rappel (décision du 29/09/2026) |
 | Durée de conservation | 3 ans après le dernier contact de la personne ; après désinscription, email conservé uniquement en liste d'opposition |
@@ -54,7 +54,7 @@ Le site ne dépose aucun cookie publicitaire ni de mesure d'audience et n'écrit
 - [x] Coordonnées de l'éditeur dans les [mentions légales](../marketing/src/pages/mentions-legales.astro) (à mettre à jour à la création de la société).
 - [ ] Créer la boîte `leo.bouton@growcom.fr` (voir `docs/deploiement.md`, étape 5.4) : c'est là qu'arrivent les demandes d'exercice des droits (réponse sous un mois).
 - [ ] **Accords de sous-traitance (DPA)** : Brevo et Cloudflare les intègrent à leurs conditions ; les accepter dans chaque compte (Brevo › Paramètres › Sécurité / RGPD ; Cloudflare : [DPA](https://www.cloudflare.com/cloudflare-customer-dpa/)) et en garder une copie.
-- [ ] **Campagnes de prospection** : toujours les envoyer depuis Brevo (le lien de désinscription y est ajouté automatiquement), uniquement à des contacts dont l'activité est liée à l'immobilier, et **jamais** aux contacts désinscrits (Brevo les exclut d'office).
+- [ ] **Campagnes de prospection** : toujours les envoyer depuis Brevo (le lien de désinscription y est ajouté automatiquement), uniquement à des contacts dont l'activité est liée à l'offre (immobilier, ESN, cabinets de recrutement), et **jamais** aux contacts désinscrits (Brevo les exclut d'office).
 - [ ] **Purge annuelle** : une fois par an, dans Brevo, créer un segment « `DATE_DEMANDE` antérieure à 3 ans et aucune activité depuis » et supprimer ces contacts.
 - [ ] Définir le secret `UNSUBSCRIBE_SECRET` dans Cloudflare (voir `docs/deploiement.md`, étape 4).
 

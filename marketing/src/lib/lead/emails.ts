@@ -3,13 +3,15 @@
  * et l'alerte « demande de rappel » (à l'équipe GrowCom).
  */
 import type { Lead } from './validation';
+import { LEAD_SOURCE_CONFIG } from './sources';
 
 export interface DeliveryLinks {
   simulation: string | null;
   /** Page de désinscription en un clic (null si le secret n'est pas configuré). */
   unsubscribe: string | null;
-  templateXlsx: string;
-  templatePdf: string;
+  /** Modèle de grille (immobilier) ; null quand il ne fait pas partie de l'envoi. */
+  templateXlsx: string | null;
+  templatePdf: string | null;
   simulator: string;
 }
 
@@ -43,22 +45,45 @@ function layout(title: string, body: string, footer: string): string {
 </body></html>`;
 }
 
+/** Textes de l'email selon la page d'où vient la demande. */
+function deliveryCopy(lead: Lead) {
+  if (lead.source === 'simulateur-esn') {
+    return {
+      subject: 'Votre calcul de commission (ESN et recrutement)',
+      intro:
+        'Merci d’avoir utilisé le simulateur GrowCom pour les ESN et les cabinets de recrutement. Voici le lien pour retrouver et modifier votre calcul.',
+      detail:
+        'Vous pouvez y changer le TJM, la marge, les paliers ou le partage entre intervenants : le détail et la projection sur l’année se mettent à jour aussitôt.',
+      pitch:
+        'GrowCom automatise ce calcul pour toute votre équipe : récurrent mensuel par consultant, paliers, affaires partagées… Chaque ingénieur d’affaires et chaque consultant voit le détail de sa variable, en temps réel.',
+    };
+  }
+  return {
+    subject:
+      lead.source === 'simulateur'
+        ? 'Votre calcul de commission et le modèle de grille'
+        : 'Votre modèle de grille de commissionnement',
+    intro:
+      lead.source === 'simulateur'
+        ? 'Merci d’avoir utilisé le simulateur GrowCom. Voici de quoi retrouver votre calcul et le modèle de grille de commissionnement.'
+        : 'Voici le modèle de grille de commissionnement que vous avez demandé, en version Excel (modifiable) et PDF.',
+    detail:
+      'Le modèle Excel calcule automatiquement la commission de chaque vente à partir de votre grille (par tranche, au taux atteint ou avec effet rétroactif).',
+    pitch:
+      'GrowCom automatise ce calcul pour toute votre équipe : chaque négociateur voit le détail de sa commission et son prochain palier, en temps réel.',
+  };
+}
+
 export function buildDeliveryEmail(lead: Lead, links: DeliveryLinks, siteUrl: string, contactEmail: string) {
   const hello = lead.firstName ? `Bonjour ${escapeHtml(lead.firstName)},` : 'Bonjour,';
-  const subject =
-    lead.source === 'simulateur'
-      ? 'Votre calcul de commission et le modèle de grille'
-      : 'Votre modèle de grille de commissionnement';
-
-  const intro =
-    lead.source === 'simulateur'
-      ? 'Merci d’avoir utilisé le simulateur GrowCom. Voici de quoi retrouver votre calcul et le modèle de grille de commissionnement.'
-      : 'Voici le modèle de grille de commissionnement que vous avez demandé, en version Excel (modifiable) et PDF.';
+  const { subject, intro, detail, pitch } = deliveryCopy(lead);
+  const hasTemplates = Boolean(links.templateXlsx && links.templatePdf);
 
   const buttons = [
     links.simulation ? button(links.simulation, 'Revoir ma simulation', true) : '',
-    button(links.templateXlsx, 'Modèle de grille (Excel)', !links.simulation),
-    button(links.templatePdf, 'Modèle de grille (PDF)'),
+    !links.simulation && !hasTemplates ? button(links.simulator, 'Ouvrir le simulateur', true) : '',
+    links.templateXlsx ? button(links.templateXlsx, 'Modèle de grille (Excel)', !links.simulation) : '',
+    links.templatePdf ? button(links.templatePdf, 'Modèle de grille (PDF)') : '',
   ].join('');
 
   const callback = lead.phone
@@ -70,9 +95,9 @@ export function buildDeliveryEmail(lead: Lead, links: DeliveryLinks, siteUrl: st
     `<p style="margin:0 0 14px;color:#17161c">${hello}</p>
      <p style="margin:0 0 18px">${intro}</p>
      <table role="presentation" cellpadding="0" cellspacing="0">${buttons}</table>
-     <p style="margin:22px 0 0">Le modèle Excel calcule automatiquement la commission de chaque vente à partir de votre grille (par tranche, au taux atteint ou avec effet rétroactif).</p>
+     <p style="margin:22px 0 0">${detail}</p>
      ${callback}
-     <p style="margin:22px 0 0">GrowCom automatise ce calcul pour toute votre équipe : chaque négociateur voit le détail de sa commission et son prochain palier, en temps réel. Si le sujet vous intéresse, répondez simplement à cet email.</p>
+     <p style="margin:22px 0 0">${pitch} Si le sujet vous intéresse, répondez simplement à cet email.</p>
      <p style="margin:22px 0 0;color:#17161c">L’équipe GrowCom</p>`,
     `Vous recevez cet email car ce document a été demandé sur <a href="${escapeHtml(siteUrl)}" style="color:#625f6b">growcom.fr</a> avec votre adresse.
      GrowCom pourra vous envoyer ponctuellement des informations sur son offre. ${
@@ -88,11 +113,12 @@ export function buildDeliveryEmail(lead: Lead, links: DeliveryLinks, siteUrl: st
     intro,
     '',
     links.simulation ? `Revoir ma simulation : ${links.simulation}` : '',
-    `Modèle de grille (Excel) : ${links.templateXlsx}`,
-    `Modèle de grille (PDF) : ${links.templatePdf}`,
+    !links.simulation && !hasTemplates ? `Ouvrir le simulateur : ${links.simulator}` : '',
+    links.templateXlsx ? `Modèle de grille (Excel) : ${links.templateXlsx}` : '',
+    links.templatePdf ? `Modèle de grille (PDF) : ${links.templatePdf}` : '',
     '',
     lead.phone ? 'Vous nous avez laissé votre numéro : nous vous rappelons très vite.' : '',
-    'GrowCom automatise ce calcul pour toute votre équipe. Si le sujet vous intéresse, répondez simplement à cet email.',
+    `${pitch} Si le sujet vous intéresse, répondez simplement à cet email.`,
     '',
     'L’équipe GrowCom',
     '',
@@ -112,9 +138,9 @@ export function buildCallbackNotification(lead: Lead, simulationLink: string | n
     ['Téléphone', lead.phone],
     ['Email', lead.email],
     ['Prénom', lead.firstName],
-    ['Agence', lead.agency],
+    [LEAD_SOURCE_CONFIG[lead.source].organizationLabel, lead.agency],
     ['Ville', lead.city],
-    ['Page', lead.source === 'simulateur' ? 'Simulateur' : 'Modèle de grille'],
+    ['Page', LEAD_SOURCE_CONFIG[lead.source].pageLabel],
     ['Campagne', [lead.attribution.utm_campaign, lead.attribution.cid].filter(Boolean).join(' · ') || null],
     ['Source', [lead.attribution.utm_source, lead.attribution.utm_medium].filter(Boolean).join(' / ') || null],
     ['Simulation', simulationLink],
